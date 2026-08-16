@@ -39,7 +39,7 @@
     />
 
     <!-- Delete Confirmation Dialog -->
-    <ConfirmDialog
+    <SharedConfirmDialog
       v-model="deleteDialog"
       title="Remove Profile Picture"
       message="Are you sure you want to remove your profile picture?"

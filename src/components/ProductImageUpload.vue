@@ -137,7 +137,7 @@ const handleDeleteImage = async () => {
     </div>
 
     <!-- Delete Confirmation Dialog -->
-    <ConfirmDialog
+    <SharedConfirmDialog
       v-model="deleteDialog"
       title="Delete Image"
       message="Are you sure you want to delete this image?"

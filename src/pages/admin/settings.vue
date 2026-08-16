@@ -348,7 +348,7 @@
 		</v-dialog>
 
 		<!-- Delete Confirmation Dialog -->
-		<ConfirmDialog
+		<SharedConfirmDialog
 			v-model="deleteDialog"
 			title="Delete Settings Field"
 			:message="`Are you sure you want to delete settings field '${deletingItem?.label || deletingItem?.key || 'this item'}'?`"

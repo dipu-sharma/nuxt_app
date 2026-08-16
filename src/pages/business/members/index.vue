@@ -205,7 +205,7 @@
 		</Dialog>
 
 		<!-- Bulk Delete Confirmation Dialog -->
-		<ConfirmDialog
+		<SharedConfirmDialog
 			v-model="bulkDeleteDialog"
 			title="Delete Members"
 			:message="`Are you sure you want to delete ${bulkDeleteCount} members? This action cannot be undone.`"

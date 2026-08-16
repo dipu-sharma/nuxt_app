@@ -1174,13 +1174,13 @@
 		</v-dialog>
 
 		<!-- Delete Confirmation Dialogs -->
-		<ConfirmDialog
+		<SharedConfirmDialog
 			v-model="deleteSupplierDialog"
 			title="Delete Supplier"
 			message="Are you sure you want to delete this supplier?"
 			@confirm="handleDeleteSupplier"
 		/>
-		<ConfirmDialog
+		<SharedConfirmDialog
 			v-model="deletePODialog"
 			title="Delete Purchase Order"
 			message="Are you sure you want to delete this Purchase Order?"

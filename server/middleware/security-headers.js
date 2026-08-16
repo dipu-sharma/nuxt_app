@@ -25,11 +25,17 @@ export default defineEventHandler((event) => {
     connectSources.push(apiBase)
     connectSources.push(apiBase.replace(/^http/, 'ws'))
     imgSources.push(apiBase)
+
+    try {
+      const url = new URL(apiBase)
+      imgSources.push(`${url.protocol}//${url.hostname}:*`)
+      connectSources.push(`${url.protocol}//${url.hostname}:*`)
+    } catch (e) {}
   }
 
   const csp = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' https://www.google.com https://www.gstatic.com`,
+    `script-src 'self' 'nonce-${nonce}' https://www.google.com https://www.gstatic.com ${process.env.NODE_ENV === 'production' ? '' : "'unsafe-inline' 'unsafe-eval'"}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     `img-src ${imgSources.join(' ')}`,

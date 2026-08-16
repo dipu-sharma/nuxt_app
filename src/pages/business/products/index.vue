@@ -624,7 +624,7 @@
     </v-dialog>
 
     <!-- Delete Confirmation Dialog -->
-    <ConfirmDialog
+    <SharedConfirmDialog
       v-model="deleteDialog"
       title="Delete Product"
       :message="`Are you sure you want to delete '${deletingProduct?.name || deletingProduct?.product_name || 'this product'}'?`"

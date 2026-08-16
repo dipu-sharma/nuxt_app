@@ -37,7 +37,7 @@
     </div>
 
     <!-- Delete Confirmation Dialog -->
-    <ConfirmDialog
+    <SharedConfirmDialog
       v-model="deleteDialog"
       title="Remove from Wishlist"
       message="Are you sure you want to remove this item from your wishlist?"

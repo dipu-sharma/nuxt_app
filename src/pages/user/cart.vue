@@ -250,7 +250,7 @@
     </v-dialog>
 
     <!-- Delete Confirmation Dialog -->
-    <ConfirmDialog
+    <SharedConfirmDialog
       v-model="deleteDialog"
       title="Remove Item"
       message="Are you sure you want to remove this item from your cart?"

@@ -58,7 +58,7 @@
     </div>
 
     <!-- Delete Confirmation Dialog -->
-    <ConfirmDialog
+    <SharedConfirmDialog
       v-model="deleteDialog"
       title="Delete Review"
       message="Are you sure you want to delete this review?"
