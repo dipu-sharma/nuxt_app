@@ -1402,7 +1402,7 @@ const auditTypeBadge = (type) => {
 	return map[type] || 'bg-gray-100 text-gray-700'
 }
 
-const pagination = ref({ total_count: 0, skip: 0, limit: 20, has_more: false })
+const pagination = ref({ total_count: 0, skip: 0, limit: 10, has_more: false })
 const totalPages = computed(() => Math.ceil(pagination.value.total_count / pagination.value.limit) || 1)
 
 // ─── Filter Drawer ────────────────────────────────────────────────────────────
@@ -1492,14 +1492,14 @@ const { data: pageData, pending, refresh } = await useAsyncData(
 		}
 
 		try {
-			const productsRes = await fetchBusinessProducts({ limit: 100, business_id: params.business_id })
+			const productsRes = await fetchBusinessProducts({ limit: 10, business_id: params.business_id })
 			allProducts = productsRes?.data?.items || productsRes?.data || []
 		} catch (e) {
 			console.error(e)
 		}
 
 		try {
-			const suppliersRes = await getSuppliersApi({ ...params, limit: 100 })
+			const suppliersRes = await getSuppliersApi({ ...params, limit: 10 })
 			allSuppliers = suppliersRes?.data?.items || suppliersRes?.data || []
 		} catch (e) {
 			console.error(e)
@@ -1508,7 +1508,7 @@ const { data: pageData, pending, refresh } = await useAsyncData(
 		// Fetch tab-specific paginated data
 		const currentTab = activeTab.value
 		const page = currentPage.value
-		const limit = 20
+		const limit = 10
 		const skip = (page - 1) * limit
 
 		const apiParams = {

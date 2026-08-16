@@ -120,7 +120,7 @@
         </aside>
 
         <!-- Right Product Grid Section -->
-        <main class="lg:col-span-8">
+        <main class="lg:col-span-10">
           <ClientOnly>
             <!-- Empty State -->
             <div v-if="filteredProducts.length === 0"
@@ -175,7 +175,7 @@ const selectedCategory = ref('')
 const searchQuery = ref('')
 
 const fetchParams = computed(() => {
-  const params = { limit: 20, sort_by: 'relevance' }
+  const params = { limit: 10, sort_by: 'relevance' }
   if (selectedCategory.value) params.category_id = selectedCategory.value
   if (searchQuery.value) {
     params.search = searchQuery.value

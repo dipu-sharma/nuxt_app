@@ -372,7 +372,7 @@
               <!-- Image Upload Block if editing -->
               <div v-if="editingProduct" class="md:col-span-2 mt-4 p-6 bg-card border border-border rounded-[2rem] shadow-inner" style="border-color: rgb(var(--color-border))">
                 <label class="text-[10px] text-text opacity-50 font-bold uppercase tracking-widest block mb-4">Upload Catalog Images</label>
-                <ProductImageUpload :productId="editingProduct.id" @uploaded="onImageUploaded" />
+                <ProductImageUpload :productId="editingProduct.product_id" :existingImages="editingProduct.images || []" @uploaded="onImageUploaded" @deleted="onImageUploaded" />
               </div>
             </div>
 
@@ -922,7 +922,7 @@ const categoriesList = ref([])
 const loadCategories = async () => {
   try {
     const { getCategories } = useCategories()
-    const res = await getCategories({ limit: 100 })
+    const res = await getCategories({ limit: 10 })
     categoriesList.value = res?.data?.items || res?.data || []
   } catch (error) {
     console.error('Failed to load categories:', error)

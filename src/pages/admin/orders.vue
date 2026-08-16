@@ -397,7 +397,7 @@ const loadBusinesses = async () => {
   if (authStore.role === 'ADMIN' || authStore.role === 'SUPERADMIN') {
     try {
       const { getBusinesses } = useAdminUsers()
-      const bizRes = await getBusinesses({ limit: 100 })
+      const bizRes = await getBusinesses({ limit: 10 })
       const resData =
         bizRes?.data?.items ||
         bizRes?.data?.data ||

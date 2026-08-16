@@ -262,7 +262,7 @@ const doSearch = async () => {
     if (!query.value && !selectedCategory.value && amount_range.value[0] === 10 && amount_range.value[1] === 100000) {
       const { searchProducts } = useSearch()
       try {
-        const res = await searchProducts({ limit: 20, sort_by: 'relevance' })
+        const res = await searchProducts({ limit: 10, sort_by: 'relevance' })
         products.value = extractArray(res)
         cursor.value = res?.next_cursor || res?.data?.next_cursor || null
         hasMore.value = !!(res?.has_more || res?.data?.has_more)
@@ -272,7 +272,7 @@ const doSearch = async () => {
       return
     }
 
-    const params = { limit: 20 }
+    const params = { limit: 10 }
     if (amount_range.value[0] > 10) params.min_price = amount_range.value[0]
     if (amount_range.value[1] < 100000) params.max_price = amount_range.value[1]
 
@@ -303,7 +303,7 @@ const loadMore = async () => {
   isLoadMoreLoading.value = true
   try {
     const params = {
-      limit: 20,
+      limit: 10,
       cursor: cursor.value
     }
     if (amount_range.value[0] > 10) params.min_price = amount_range.value[0]
@@ -377,7 +377,7 @@ const { data: initialSearchData } = await useAsyncData('initial-search-data', as
   const [trendRes, catRes, popRes] = await Promise.allSettled([
     getTrending(),
     getPublicCategories(),
-    searchProducts({ limit: 20, sort_by: 'relevance' })
+    searchProducts({ limit: 10, sort_by: 'relevance' })
   ])
 
   const trend = trendRes.status === 'fulfilled'

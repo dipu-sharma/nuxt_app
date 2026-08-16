@@ -818,7 +818,7 @@ const categoriesList = ref([])
 const loadCategories = async () => {
 	try {
 		const { getCategories } = useCategories()
-		const res = await getCategories({ limit: 100 })
+		const res = await getCategories({ limit: 10 })
 		categoriesList.value = res?.data?.items || res?.data || []
 	} catch (error) {
 		console.error('Failed to load categories:', error)
@@ -1061,7 +1061,7 @@ const loadBusinesses = async () => {
 	if (authStore.role === 'ADMIN' || authStore.role === 'SUPERADMIN') {
 		try {
 			const { getBusinesses } = useAdminUsers()
-			const bizRes = await getBusinesses({ limit: 100 })
+			const bizRes = await getBusinesses({ limit: 10 })
 			const resData =
 				bizRes?.data?.items ||
 				bizRes?.data?.data ||

@@ -654,7 +654,7 @@ const loadDashboard = async () => {
 
 		const [res, bizRes] = await Promise.all([
 			getDashboard(),
-			getBusinesses({ limit: 100 }).catch(() => null)
+			getBusinesses({ limit: 10 }).catch(() => null)
 		])
 
 		const data = res?.data || res || {}
