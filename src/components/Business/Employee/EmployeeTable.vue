@@ -194,8 +194,7 @@ const handleSort = (sortInfo) => {
 
 const handleSelect = (selected) => {
 	// Handle selection if needed
-	console.log('Selected employees:', selected)
-}
+	}
 
 const handleRowClick = (item) => {
 	emit('view-employee', item)

@@ -33,8 +33,7 @@ const changeValue = (rowIndex, callIndex) => {
 	selectedCell.value = newSelectedCell
 	const lightSelected = data.value.flat().reduce((acc, val) => acc + val, 0)
 	if (lightSelected === selectedCell.value.size) {
-		console.log('All lights are on')
-		startRollback()
+				startRollback()
 	}
 }
 
@@ -53,8 +52,7 @@ const startRollback = () => {
 			const newStack = cloneDeep(selectedCell.value)
 			newStack.delete(lastKey)
 			selectedCell.value = newStack
-			console.log('Removing selected cell:', lastKey)
-		}, 3000)
+					}, 3000)
 	}
 }
 

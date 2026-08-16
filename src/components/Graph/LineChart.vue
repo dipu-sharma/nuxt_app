@@ -1,5 +1,4 @@
 <template>
-	{{ themeStore.theme }}
 	<BaseChart type="line" :data="chartData" :options="chartOptions" :is_gradient="true" :height="300" />
 </template>
 
@@ -27,9 +26,6 @@ const chartData = {
 			label: 'Revenue',
 			data: [65, 59, 80, 17, 50, 60, 30, 45, 25, 75, 69, 34],
 			borderColor: '#ff6384',
-			// pointBackgroundColor: '#ff6384',
-			// pointRadius: 5,
-			// pointStyle: 'circle',
 			fill: false,
 			tension: 0.4,
 			datalabels: {
@@ -41,9 +37,6 @@ const chartData = {
 		{
 			label: 'Expenses',
 			data: [45, 49, 60, 10, 50, 70, 30, 25, 42, 39, 55, 12],
-			// borderColor: '#36a2eb',
-			// pointBackgroundColor: '#36a2eb',
-			// pointRadius: 5,
 			pointStyle: 'circle',
 			fill: false,
 			tension: 0.4,
@@ -56,9 +49,6 @@ const chartData = {
 		{
 			label: 'Profit',
 			data: [20, 10, 20, 15, 42, 35, 78, 48, 23, 15, 34, 12],
-			// borderColor: '#4bc0c0',
-			// pointBackgroundColor: '#4bc0c0',
-			// pointRadius: 5,
 			pointStyle: 'circle',
 			fill: false,
 			tension: 0.4,
@@ -71,7 +61,9 @@ const chartData = {
 	],
 }
 
-const chartOptions = {
+const isDarkTheme = computed(() => themeStore.currentTheme === 'dark' || themeStore.currentTheme === 'coolBlue')
+
+const chartOptions = computed(() => ({
 	responsive: true,
 	plugins: {
 		legend: {
@@ -79,13 +71,12 @@ const chartOptions = {
 			labels: {
 				boxWidth: 18,
 				usePointStyle: false,
+				color: isDarkTheme.value ? '#ffffff' : '#111827',
 				font: {
 					family: 'Lexend Deca',
 				},
 			},
-			onClick: (e, legendItem, legend) => {
-				alert(`Clicked on label: ${legendItem.text}`)
-			},
+			onClick: () => {},
 		},
 		datalabels: {
 			labels: {
@@ -105,6 +96,7 @@ const chartOptions = {
 			},
 			ticks: {
 				display: true,
+				color: isDarkTheme.value ? '#ffffff' : '#111827',
 			},
 		},
 		y: {
@@ -115,6 +107,7 @@ const chartOptions = {
 			},
 			ticks: {
 				display: true,
+				color: isDarkTheme.value ? '#ffffff' : '#111827',
 			},
 		},
 	},
@@ -126,17 +119,5 @@ const chartOptions = {
 			radius: 1,
 		},
 	},
-}
-watch(
-	() => themeStore.theme,
-	(newTheme) => {
-		console.log('theme_______________________', themeStore.theme)
-
-		chartOptions.plugins.legend.labels.color = newTheme === 'light' ? '#000000' : '#ffffff'
-		chartOptions.scales.x.ticks.color = newTheme === 'light' ? '#ffffff' : '#000000'
-		chartOptions.scales.y.ticks.color = newTheme === 'light' ? '#ffffff' : '#000000'
-
-		console.log('Options_____________________', chartOptions)
-	},
-)
+}))
 </script>

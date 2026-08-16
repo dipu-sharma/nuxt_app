@@ -203,6 +203,14 @@
 				</div>
 			</template>
 		</Dialog>
+
+		<!-- Bulk Delete Confirmation Dialog -->
+		<ConfirmDialog
+			v-model="bulkDeleteDialog"
+			title="Delete Members"
+			:message="`Are you sure you want to delete ${bulkDeleteCount} members? This action cannot be undone.`"
+			@confirm="confirmBulkDelete"
+		/>
 	</div>
 </template>
 
@@ -228,6 +236,9 @@ const filterStore = useFilterStore()
 const showFormDialog = ref(false)
 const showViewDialog = ref(false)
 const showDeleteDialog = ref(false)
+const bulkDeleteDialog = ref(false)
+const bulkDeleteEmps = ref([])
+const bulkDeleteCount = ref(0)
 const editingEmployee = ref(null)
 const viewingEmployee = ref(null)
 const deletingEmployee = ref(null)
@@ -434,16 +445,23 @@ const confirmDelete = async () => {
 	}
 }
 
-const handleBulkDelete = async (emps) => {
-	if (confirm(`Delete ${emps.length} members?`)) {
-		const employeeIds = emps.map((emp) => emp.id)
-		try {
-			await bulkDelete(employeeIds)
-			toast.success(`${employeeIds.length} members deleted`)
-			await fetchData()
-		} catch (error) {
-			toast.error('Failed to delete members')
-		}
+const handleBulkDelete = (emps) => {
+	bulkDeleteEmps.value = emps
+	bulkDeleteCount.value = emps.length
+	bulkDeleteDialog.value = true
+}
+
+const confirmBulkDelete = async () => {
+	const emps = bulkDeleteEmps.value
+	if (!emps || !emps.length) return
+	const employeeIds = emps.map((emp) => emp.id)
+	try {
+		await bulkDelete(employeeIds)
+		toast.success(`${employeeIds.length} members deleted`)
+		bulkDeleteDialog.value = false
+		await fetchData()
+	} catch (error) {
+		toast.error('Failed to delete members')
 	}
 }
 

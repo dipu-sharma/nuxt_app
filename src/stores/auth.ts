@@ -6,6 +6,27 @@ interface AuthState {
 	role: string | null
 	user: any
 	businessStatus: string | null
+	sessionValidated: boolean
+}
+
+// Secure cookie options for the auth token.
+//
+// IMPORTANT: this cookie must stay readable by JavaScript because the SPA sends
+// `Authorization: Bearer <token>` on every request, so `httpOnly` cannot be used
+// while the token lives in a client-set cookie. For true HttpOnly cookies the
+// API backend must issue the cookie itself (SameSite=None; Secure on HTTPS).
+// See docs/PROJECT_REVIEW.md for the recommended backend change.
+const TOKEN_COOKIE_OPTIONS = {
+	maxAge: 60 * 60 * 24, // 24h
+	sameSite: 'lax' as const,
+	secure: import.meta.prod,
+	path: '/',
+}
+
+const ROLE_COOKIE_OPTIONS = {
+	maxAge: 60 * 60 * 24,
+	sameSite: 'lax' as const,
+	path: '/',
 }
 
 export const useAuthStore = defineStore('auth', {
@@ -14,26 +35,31 @@ export const useAuthStore = defineStore('auth', {
 		role: null,
 		user: null,
 		businessStatus: null,
+		sessionValidated: false,
 	}),
 	actions: {
 		addRole(payload: string) {
 			this.role = payload
-			const roleCookie = useCookie('role')
+			const roleCookie = useCookie('role', ROLE_COOKIE_OPTIONS)
 			roleCookie.value = payload
 		},
-		async doLogout() {
+		async doLogout(options: { redirect?: boolean } = {}) {
+			const { redirect = true } = options
+
 			if (this.token) {
 				try {
 					const config = useRuntimeConfig()
-					const baseURL = config.public.API_BASE_URL || 'http://192.168.157.128:8001'
-					await $fetch(`${baseURL}/api/auth/logout`, {
-						method: 'POST',
-						headers: {
-							'Authorization': `Bearer ${this.token}`
-						}
-					})
+					const baseURL = config.public.API_BASE_URL
+					if (baseURL) {
+						await $fetch(`${baseURL}/api/auth/logout`, {
+							method: 'POST',
+							headers: {
+								Authorization: `Bearer ${this.token}`,
+							},
+						})
+					}
 				} catch (e) {
-					console.error("Logout API failed", e)
+					// Best-effort server logout — never block local logout on network errors.
 				}
 			}
 
@@ -41,25 +67,29 @@ export const useAuthStore = defineStore('auth', {
 			this.role = null
 			this.user = null
 			this.businessStatus = null
-			
-			const tokenCookie = useCookie('auth_token')
+			this.sessionValidated = false
+
+			const tokenCookie = useCookie('auth_token', TOKEN_COOKIE_OPTIONS)
 			tokenCookie.value = null
-			const roleCookie = useCookie('role')
+			const roleCookie = useCookie('role', ROLE_COOKIE_OPTIONS)
 			roleCookie.value = null
-			
+
 			if (import.meta.client) {
 				localStorage.removeItem('user')
 			}
-			
-			navigateTo('/login')
+
+			if (redirect) {
+				navigateTo('/login')
+			}
 		},
-		checkAuth() {
-			const tokenCookie = useCookie('auth_token')
-			const roleCookie = useCookie('role')
-			
+		async checkAuth() {
+			// Restore state from cookies (SSR-safe; also covers a hard reload on the client).
+			const tokenCookie = useCookie('auth_token', TOKEN_COOKIE_OPTIONS)
+			const roleCookie = useCookie('role', ROLE_COOKIE_OPTIONS)
+
 			this.token = tokenCookie.value || null
 			this.role = roleCookie.value || null
-			
+
 			if (import.meta.client) {
 				const savedUser = localStorage.getItem('user')
 				if (savedUser) {
@@ -70,15 +100,70 @@ export const useAuthStore = defineStore('auth', {
 					}
 				}
 			}
+
+			// Validate the token against the backend so a stale or tampered token can
+			// never leave the app believing it is authenticated. Only run on the
+			// client to keep SSR fast and avoid outbound calls during prerender.
+			if (import.meta.client && this.token) {
+				return this.validateSession()
+			}
+			return false
+		},
+		async validateSession() {
+			if (!this.token) return false
+
+			const { useApi } = await import('~/composables/useApi')
+			const api = useApi()
+
+			// Bound the validation to 5s so a backend outage can't stall the app.
+			const controller = new AbortController()
+			const timer = setTimeout(() => controller.abort(), 5000)
+
+			try {
+				const res: any = await api('/api/auth/me', {
+					method: 'GET',
+					signal: controller.signal,
+				})
+				const userData = res?.data || res
+
+				if (userData && (userData.id || userData.email || userData.role)) {
+					this.user = userData
+					const serverRole = userData.role || userData.user_type
+					if (serverRole) {
+						// Never trust the client-side role cookie — always use the role
+						// returned by the server.
+						this.role = serverRole
+						const roleCookie = useCookie('role', ROLE_COOKIE_OPTIONS)
+						roleCookie.value = serverRole
+					}
+					this.sessionValidated = true
+					if (import.meta.client) {
+						localStorage.setItem('user', JSON.stringify(userData))
+					}
+					return true
+				}
+				// Server responded but without a valid user — treat as invalid.
+				await this.doLogout({ redirect: false })
+				return false
+			} catch (e: any) {
+				const is401 = e?.status === 401 || e?.response?.status === 401
+				if (is401) {
+					// Token is invalid/expired — hard logout.
+					await this.doLogout({ redirect: false })
+					return false
+				}
+				// Network/timeout/server error: keep the cookie session and defer
+				// validation — actual API calls will surface a real 401 later.
+				return null
+			} finally {
+				clearTimeout(timer)
+			}
 		},
 		addToken(payload: string) {
 			this.token = payload
-			const tokenCookie = useCookie('auth_token')
+			this.sessionValidated = false
+			const tokenCookie = useCookie('auth_token', TOKEN_COOKIE_OPTIONS)
 			tokenCookie.value = payload
-			// Also set directly on document.cookie so getRawCookie() in useApi picks it up immediately
-			if (import.meta.client) {
-				document.cookie = `auth_token=${encodeURIComponent(payload)}; path=/; max-age=86400; SameSite=Lax`
-			}
 		},
 		addUser(payload: any) {
 			this.user = payload
@@ -88,11 +173,10 @@ export const useAuthStore = defineStore('auth', {
 		},
 		setLoginData(loginResponse: any) {
 			const { access_token, role, user } = loginResponse.data || loginResponse
+			if (!access_token) return
 			this.addToken(access_token)
-			this.addRole(role)
-			if (user) {
-				this.addUser(user)
-			}
+			if (role) this.addRole(role)
+			if (user) this.addUser(user)
 		},
 	},
 	getters: {

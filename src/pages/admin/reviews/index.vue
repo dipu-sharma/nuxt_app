@@ -56,6 +56,14 @@
         <p>No reviews found for this filter.</p>
       </div>
     </div>
+
+    <!-- Delete Confirmation Dialog -->
+    <ConfirmDialog
+      v-model="deleteDialog"
+      title="Delete Review"
+      message="Are you sure you want to delete this review?"
+      @confirm="handleRemove"
+    />
   </div>
 </template>
 
@@ -70,6 +78,8 @@ const approving = ref(null)
 const deleting = ref(null)
 const reviews = ref([])
 const statusTab = ref('all')
+const deleteDialog = ref(false)
+const deletingReview = ref(null)
 
 const formatDate = (d) => dayjs(d).format('DD MMM YYYY, hh:mm A')
 
@@ -95,13 +105,21 @@ const approve = async (review) => {
   finally { approving.value = null }
 }
 
-const remove = async (review) => {
+const remove = (review) => {
+  deletingReview.value = review
+  deleteDialog.value = true
+}
+
+const handleRemove = async () => {
+  const review = deletingReview.value
+  if (!review) return
   deleting.value = review.id
   try {
     const { deleteAdminReview } = useReviews()
     await deleteAdminReview(review.id)
     reviews.value = reviews.value.filter(r => r.id !== review.id)
     toast.success('Review deleted!')
+    deleteDialog.value = false
   } catch { toast.error('Failed to delete review') }
   finally { deleting.value = null }
 }

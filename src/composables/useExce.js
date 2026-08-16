@@ -1,4 +1,5 @@
 import writeXlsxFile from 'write-excel-file'
+import * as XLSX from 'xlsx'
 
 export const useExcel = () => {
 	const convertToExcel = async (
@@ -109,12 +110,12 @@ export const useExcel = () => {
 					try {
 						// Parse the Excel data
 						const excel_data = new Uint8Array(event.target.result)
-						const workbook = read(excel_data, { type: 'array' })
+						const workbook = XLSX.read(excel_data, { type: 'array' })
 
 						// Convert the first sheet to JSON
 						const firstSheetName = workbook.SheetNames[0]
 						const worksheet = workbook.Sheets[firstSheetName]
-						const jsonData = utils.sheet_to_json(worksheet, { header: 1 })
+						const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 })
 
 						resolve(transformJSON(jsonData, renameMap))
 					} catch (error) {

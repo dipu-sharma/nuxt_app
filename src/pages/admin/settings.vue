@@ -346,6 +346,14 @@
 				</v-card-actions>
 			</v-card>
 		</v-dialog>
+
+		<!-- Delete Confirmation Dialog -->
+		<ConfirmDialog
+			v-model="deleteDialog"
+			title="Delete Settings Field"
+			:message="`Are you sure you want to delete settings field '${deletingItem?.label || deletingItem?.key || 'this item'}'?`"
+			@confirm="handleDeleteDefAction"
+		/>
 	</div>
 </template>
 
@@ -377,6 +385,8 @@ const mode = ref('capabilities') // 'capabilities', 'configure', 'definitions'
 const activeGroup = ref('')
 const allSettingsList = ref([])
 const dynamicForm = ref({})
+const deleteDialog = ref(false)
+const deletingItem = ref(null)
 
 // Capabilities Form states
 const targetBusinessId = ref('')
@@ -624,14 +634,21 @@ const saveDefAction = async () => {
 	}
 }
 
-const deleteDefAction = async (item) => {
+const deleteDefAction = (item) => {
 	if (item.has_lock === 'locked') {
 		return toast.error('Locked settings schemas cannot be deleted.')
 	}
-	if (!confirm(`Are you sure you want to delete settings field "${item.label || item.key}"?`)) return
+	deletingItem.value = item
+	deleteDialog.value = true
+}
+
+const handleDeleteDefAction = async () => {
+	const item = deletingItem.value
+	if (!item) return
 	try {
 		await deleteDynamicSettingDefinition(item.setting_id || item.id)
 		toast.success('Setting schema field deleted!')
+		deleteDialog.value = false
 		loadAllSettings()
 	} catch (e) {
 		console.error(e)

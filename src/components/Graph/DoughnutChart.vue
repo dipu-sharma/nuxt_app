@@ -25,10 +25,6 @@ const chartOptions = {
     plugins: {
         legend: {
             position: 'top',
-            onClick: (e, legendItem, legend) => {
-                // Custom label click event
-                alert(`Clicked on label: ${legendItem.text}`);
-            }
         }
     }
 };

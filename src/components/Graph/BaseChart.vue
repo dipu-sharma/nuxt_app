@@ -167,13 +167,15 @@ const renderChart = () => {
 	})
 }
 
+const emit = defineEmits(['point-click'])
+
 const onChartClick = (event) => {
 	if (!chartInstance) return
 	const points = chartInstance.getElementsAtEventForMode(event, 'nearest', { intersect: true }, false)
 	if (points.length) {
 		const label = chartInstance.data.labels[points[0].index]
 		const value = chartInstance.data.datasets[points[0].datasetIndex].data[points[0].index]
-		alert(`Clicked on ${label}: ${value}`)
+		emit('point-click', { label, value })
 	}
 }
 
@@ -188,10 +190,12 @@ watch(
 		() => props.aspectRatio,
 	],
 	() => renderChart(),
-	{ deep: true },
 )
 
 onMounted(renderChart)
+onBeforeUnmount(() => {
+	if (chartInstance) chartInstance.destroy()
+})
 </script>
 
 <style scoped>

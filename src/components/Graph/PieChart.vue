@@ -18,10 +18,6 @@ const chartOptions = {
     plugins: {
         legend: {
             position: 'top',
-            onClick: (e, legendItem, legend) => {
-                // Custom label click event to filter the data
-                alert(`Clicked on label: ${legendItem.text}`);
-            }
         }
     }
 };

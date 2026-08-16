@@ -1,9 +1,14 @@
 const scanner = require('sonarqube-scanner').default
 
+if (!process.env.SONAR_TOKEN) {
+	console.error('SONAR_TOKEN is not set. Set it before running `yarn sonar`.')
+	process.exit(1)
+}
+
 scanner(
 	{
-		serverUrl: 'http://localhost:9000',
-		token: 'sqa_45716e73e5e9a7d142b29d263a2828ed04d1df63',
+		serverUrl: process.env.SONAR_SERVER_URL || 'http://localhost:9000',
+		token: process.env.SONAR_TOKEN,
 		options: {
 			'sonar.projectKey': 'nuxt_project',
 			'sonar.projectName': 'Nuxt Frontend',

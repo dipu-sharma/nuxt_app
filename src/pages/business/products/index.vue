@@ -622,6 +622,14 @@
         </div>
       </v-card>
     </v-dialog>
+
+    <!-- Delete Confirmation Dialog -->
+    <ConfirmDialog
+      v-model="deleteDialog"
+      title="Delete Product"
+      :message="`Are you sure you want to delete '${deletingProduct?.name || deletingProduct?.product_name || 'this product'}'?`"
+      @confirm="handleDeleteProduct"
+    />
   </div>
 </template>
 
@@ -643,6 +651,8 @@ const saving = ref(false)
 const products = ref([])
 const search = ref('')
 const showModal = ref(false)
+const deleteDialog = ref(false)
+const deletingProduct = ref(null)
 const editingProduct = ref(null)
 
 const page = ref(1)
@@ -895,11 +905,18 @@ const saveProduct = async () => {
 }
 
 const deleteProduct = async (product) => {
-  if (!confirm(`Are you sure you want to delete "${product.name || product.product_name}"?`)) return
+  deletingProduct.value = product
+  deleteDialog.value = true
+}
+
+const handleDeleteProduct = async () => {
+  const product = deletingProduct.value
+  if (!product) return
   try {
     const { deleteProduct: doDelete } = useBusinessProducts()
     await doDelete(product.product_id || product.id)
     toast.success('Product deleted successfully!')
+    deleteDialog.value = false
     loadProducts()
   } catch (error) {
     console.error(error)

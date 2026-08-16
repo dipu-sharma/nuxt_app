@@ -31,10 +31,8 @@ const allowedExtensions = ['png', 'jpeg', 'jpg']
 const handleSubmit = (e) => {
 	e.preventDefault()
 	if (files.value.length > 0) {
-		console.log('Uploading files:', files.value)
-	} else {
-		console.log('No files to upload')
-	}
+			} else {
+			}
 }
 
 // Function to handle image changes

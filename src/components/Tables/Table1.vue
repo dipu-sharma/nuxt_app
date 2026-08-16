@@ -84,12 +84,10 @@ fetchData()
 
 // Methods for editing and deleting items
 const editItem = (item) => {
-    console.log('Edit item:', item)
-}
+    }
 
 const deleteItem = (item) => {
-    console.log('Delete item:', item)
-}
+    }
 </script>
 
 <style scoped>

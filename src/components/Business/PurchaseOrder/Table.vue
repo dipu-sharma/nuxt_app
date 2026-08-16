@@ -87,12 +87,10 @@ const handleSearch = (query) => {
 
 const handleEdit = (item) => {
     // Logic to edit a purchase order
-    console.log('Editing:', item);
 };
 
 const handleDelete = (item) => {
     // Logic to delete a purchase order
-    console.log('Deleting:', item);
 };
 
 onMounted(() => {

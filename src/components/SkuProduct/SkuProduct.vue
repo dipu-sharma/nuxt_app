@@ -99,6 +99,7 @@
 
 <script setup>
 import JsBarcode from "jsbarcode";
+import { toast } from 'vue3-toastify'
 // Dropdown options
 const categories = ref(["Electronics", "Apparel", "Furniture"]);
 const subCategories = ref(["Phone", "Shirt", "Chair"]);
@@ -126,7 +127,7 @@ async function generateSkuAndBarcode() {
     !type.value ||
     !productCode.value
   ) {
-    alert("Please fill all fields.");
+    toast.error("Please fill all fields.");
     return;
   }
 

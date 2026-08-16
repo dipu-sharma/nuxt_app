@@ -15,7 +15,6 @@ export default defineNuxtConfig({
   routeRules: {
     '/user/orders': { redirect: '/user?tab=orders' },
   },
-
   // === CSS & Styling ===
   css: [
     '~/assets/css/tailwind.css',
@@ -66,8 +65,10 @@ export default defineNuxtConfig({
       ],
     },
     workbox: {
-      navigateFallback: '/',
-      globPatterns: ['**/*.{js,css,html,png,svg,ico}'],
+      // Do NOT cache HTML navigations so authenticated pages are never served
+      // stale from the service worker across sessions.
+      navigateFallback: null,
+      globPatterns: ['**/*.{js,css,png,svg,ico}'],
     },
     client: {
       installPrompt: true,
@@ -271,12 +272,14 @@ export default defineNuxtConfig({
   // === Runtime Config ===
   runtimeConfig: {
     // Private keys — only available server-side
-    NUXT_SECRET_KEY: process.env.NUXT_SECRET_KEY || 'supersecret',
+    // NOTE: no hardcoded fallback — the secret MUST come from the environment.
+    NUXT_SECRET_KEY: process.env.NUXT_SECRET_KEY || '',
+    CAPTCHA_SECRET_KEY: process.env.CAPTCHA_SECRET_KEY || '',
 
     // Public keys — exposed to client-side (accessible via useRuntimeConfig().public)
     public: {
-      API_BASE_URL: process.env.API_BASE_URL || 'http://192.168.157.128:8001',
-      NUXT_API_URL: process.env.NUXT_API_URL || 'http://localhost:8001',
+      // API_BASE_URL MUST be defined in the .env file for each environment.
+      API_BASE_URL: process.env.API_BASE_URL || 'http://localhost:8001',
       APP_URL: process.env.APP_URL || 'http://localhost:5000',
 
       // Google OAuth (SSO)

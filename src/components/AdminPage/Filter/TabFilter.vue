@@ -137,8 +137,7 @@ const executiveOptions = ref(['John Doe', 'Jane Smith', 'Michael Johnson', 'Emil
 
 const applyFilter = () => {
 	// Apply your filter logic here
-	console.log(form.value)
-	dialog.value = false // Close modal after applying the filter
+		dialog.value = false // Close modal after applying the filter
 }
 </script>
 

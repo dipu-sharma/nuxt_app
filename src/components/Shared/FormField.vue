@@ -181,7 +181,9 @@ const emit = defineEmits(['update:modelValue', 'blur', 'focus', 'change'])
 const { isGlassmorphism, getRGBColor, getRGBAColor } = useThemeIntegration()
 
 // State
-const fieldId = ref(`field-${Math.random().toString(36).substr(2, 9)}`)
+// Stable per-instance ID — useId() is consistent between SSR and client,
+// avoiding hydration mismatches from Math.random().
+const fieldId = useId()
 const isFocused = ref(false)
 const isTouched = ref(false)
 const errorMessage = ref('')

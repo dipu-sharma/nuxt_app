@@ -248,6 +248,14 @@
         </div>
       </div>
     </v-dialog>
+
+    <!-- Delete Confirmation Dialog -->
+    <ConfirmDialog
+      v-model="deleteDialog"
+      title="Remove Item"
+      message="Are you sure you want to remove this item from your cart?"
+      @confirm="handleRemoveItem"
+    />
 </template>
 
 <script setup>
@@ -274,6 +282,8 @@ const cartStore = useCartStore()
 
 const loading = computed(() => cartStore.loading)
 const cartId = computed(() => cartStore.cartId)
+const deleteDialog = ref(false)
+const removingItemId = ref(null)
 
 const cartItems = computed(() => {
   if (!Array.isArray(cartStore.items)) return []
@@ -326,12 +336,20 @@ const loadAddresses = async () => {
   } catch { }
 }
 
-const removeItem = async (item_id) => {
+const removeItem = (item_id) => {
+  removingItemId.value = item_id
+  deleteDialog.value = true
+}
+
+const handleRemoveItem = async () => {
+  const item_id = removingItemId.value
+  if (!item_id) return
   try {
     const { removeFromCart } = useCart()
     await removeFromCart(item_id)
     await cartStore.fetchCart()
     toast.success('Item removed')
+    deleteDialog.value = false
   } catch { toast.error('Failed to remove item') }
 }
 

@@ -35,6 +35,14 @@
         </div>
       </div>
     </div>
+
+    <!-- Delete Confirmation Dialog -->
+    <ConfirmDialog
+      v-model="deleteDialog"
+      title="Remove from Wishlist"
+      message="Are you sure you want to remove this item from your wishlist?"
+      @confirm="handleRemoveItem"
+    />
   </div>
 </template>
 
@@ -47,6 +55,8 @@ const loading = ref(false)
 const removing = ref(null)
 const addingToCart = ref(null)
 const items = ref([])
+const deleteDialog = ref(false)
+const removingProductId = ref(null)
 
 const fetch = async () => {
   loading.value = true
@@ -58,13 +68,21 @@ const fetch = async () => {
   finally { loading.value = false }
 }
 
-const removeItem = async (product_id) => {
+const removeItem = (product_id) => {
+  removingProductId.value = product_id
+  deleteDialog.value = true
+}
+
+const handleRemoveItem = async () => {
+  const product_id = removingProductId.value
+  if (!product_id) return
   removing.value = product_id
   try {
     const { removeFromWishlist } = useWishlist()
     await removeFromWishlist(product_id)
     items.value = items.value.filter(i => i.product_id !== product_id)
     toast.success('Removed from wishlist')
+    deleteDialog.value = false
   } catch { toast.error('Failed to remove item') }
   finally { removing.value = null }
 }

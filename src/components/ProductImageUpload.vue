@@ -12,6 +12,8 @@ const api = useApi()
 
 const isUploading = ref(false)
 const deletingId = ref<string | number | null>(null)
+const deleteDialog = ref(false)
+const deletingImage = ref<any>(null)
 
 // Normalize incoming images to our local state array
 const localImages = ref<any[]>(props.existingImages ? [...props.existingImages] : [])
@@ -59,16 +61,23 @@ const handleFileUpload = async (event: Event) => {
   }
 }
 
-const deleteImage = async (image: any) => {
+const deleteImage = (image: any) => {
   const imageId = image.image_id || image.id
   if (!imageId) {
     // If it doesn't have an ID for some reason, just remove from UI
     localImages.value = localImages.value.filter(img => img !== image)
     return
   }
-  
-  if (!confirm('Are you sure you want to delete this image?')) return
-  
+
+  deletingImage.value = image
+  deleteDialog.value = true
+}
+
+const handleDeleteImage = async () => {
+  const image = deletingImage.value
+  if (!image) return
+  const imageId = image.image_id || image.id
+
   deletingId.value = imageId
   try {
     await api(`/api/business/products/${props.productId}/images/${imageId}`, {
@@ -76,6 +85,7 @@ const deleteImage = async (image: any) => {
     })
     toast.success('Image deleted successfully!')
     localImages.value = localImages.value.filter(img => (img.image_id || img.id) !== imageId)
+    deleteDialog.value = false
     emit('deleted', imageId)
   } catch (error) {
     console.error('Delete failed:', error)
@@ -125,6 +135,14 @@ const deleteImage = async (image: any) => {
         </div>
       </div>
     </div>
+
+    <!-- Delete Confirmation Dialog -->
+    <ConfirmDialog
+      v-model="deleteDialog"
+      title="Delete Image"
+      message="Are you sure you want to delete this image?"
+      @confirm="handleDeleteImage"
+    />
   </div>
 </template>
 

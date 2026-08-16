@@ -93,7 +93,7 @@
 								<input type="checkbox" class="mr-2 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
 								Remember me
 							</label>
-							<a href="#" class="text-indigo-600 hover:text-indigo-500 font-medium transition-colors">Forgot Password?</a>
+							<NuxtLink to="/forgot-password" class="text-indigo-600 hover:text-indigo-500 font-medium transition-colors">Forgot Password?</NuxtLink>
 						</div>
 
 						<button
@@ -233,12 +233,9 @@ const handleLogin = async () => {
 }
 
 onMounted(() => {
-	if (import.meta.client) {
-		const storedUser = JSON.parse(localStorage.getItem('user'))
-		if (storedUser && storedUser.user_type) {
-			redirectToRole(storedUser.user_type)
-		}
-	}
+	// NOTE: redirecting based on stored profile data was removed for security —
+	// it trusted a tamperable localStorage value. If the user is already
+	// authenticated, the auth-role middleware routes them to the correct home.
 })
 
 const redirectToRole = (userType) => {

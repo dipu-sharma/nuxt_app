@@ -577,7 +577,6 @@ const bizProductsMeta = ref({ total_items: 0, total_pages: 0, current_page: 1, l
 const loadingBizProducts = ref(false)
 
 const viewProducts = async (biz) => {
-	console.log("Business", biz)
 	selectedBiz.value = biz
 	bizProductsPage.value = 1
 	showProductsModal.value = true

@@ -21,36 +21,54 @@ onMounted(async () => {
 	const { code, state } = route.query
 	const provider = route.params.provider as string
 
-	if (code && provider) {
-		try {
-			const response = await ssoLogin(provider, code as string, state as string)
-			authStore.setLoginData(response)
-			const response_user = await getMe()
-			authStore.addUser(response_user.data)
-			if (response?.data?.access_token) {
-				toast.success('Logged in Successfully', {
-					position: 'top-right',
-					autoClose: 3000,
-					limit: 1,
-				})
-				redirectToRole(response?.data?.role)
-			} else {
-				toast.error('Invalid Credentials', {
-					position: 'top-right',
-					autoClose: 3000,
-					limit: 1,
-				})
-				router.push('/login')
-			}
-		} catch (error) {
-			toast.error('SSO Login Failed', {
+	if (!code || !provider) {
+		router.push('/login')
+		return
+	}
+
+	// CSRF protection: the OAuth `state` must match the value we generated before
+	// redirecting to the provider. If it does not, reject the callback.
+	const storedState = import.meta.client ? sessionStorage.getItem('sso_state') : null
+	if (import.meta.client) {
+		sessionStorage.removeItem('sso_state')
+	}
+
+	if (!state || !storedState || state !== storedState) {
+		toast.error('Invalid SSO request', {
+			position: 'top-right',
+			autoClose: 3000,
+			limit: 1,
+		})
+		router.push('/login')
+		return
+	}
+
+	try {
+		const response = await ssoLogin(provider, code as string, state as string)
+		authStore.setLoginData(response)
+		const response_user = await getMe()
+		authStore.addUser(response_user.data)
+		if (response?.data?.access_token) {
+			toast.success('Logged in Successfully', {
+				position: 'top-right',
+				autoClose: 3000,
+				limit: 1,
+			})
+			redirectToRole(response?.data?.role)
+		} else {
+			toast.error('Invalid Credentials', {
 				position: 'top-right',
 				autoClose: 3000,
 				limit: 1,
 			})
 			router.push('/login')
 		}
-	} else {
+	} catch (error) {
+		toast.error('SSO Login Failed', {
+			position: 'top-right',
+			autoClose: 3000,
+			limit: 1,
+		})
 		router.push('/login')
 	}
 })

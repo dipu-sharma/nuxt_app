@@ -182,12 +182,10 @@ const SendDeleteEvent = () => {
 }
 const CopyToClipboard = async (itemToCopy) => {
 	const permissionStatus = await navigator.permissions.query({ name: 'clipboard-write' })
-	console.log('🚀 ~ CopyToClipboard ~ permissionStatus:', permissionStatus)
-	const clipboardAccess = usePermission('clipboard-write')
+		const clipboardAccess = usePermission('clipboard-write')
 	if (clipboardAccess) {
 		const { isSupported } = useClipboard()
-		console.log('🚀 ~ CopyToClipboard ~ isSupported:', isSupported)
-		// copy(itemToCopy)
+				// copy(itemToCopy)
 		navigator.clipboard.writeText(itemToCopy)
 		push.success('Copied')
 	}

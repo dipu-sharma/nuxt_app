@@ -3,12 +3,10 @@ import { ref, watch, computed, onMounted } from 'vue';
 import { useFilterStore } from '~/stores/filterStore';
 import { toast } from 'vue3-toastify';
 import { handleAxiosError } from '~/utils/ErrorHandle/error';
-import { useAuthStore } from '~/stores/auth';
 
 
 export function useDataTable({ apiFetchFunction, initialItemsPerPage = 10, responseDataTransformer = null }) {
     const filterStore = useFilterStore();
-    const AuthStore = useAuthStore();
 
     const items = ref([]);
     const isLoading = ref(false);
@@ -40,12 +38,9 @@ export function useDataTable({ apiFetchFunction, initialItemsPerPage = 10, respo
         isLoading.value = true;
         try {
             const response = await apiFetchFunction(queryParams.value);
-            
-            if (response?.data?.detail?.status_code === 401) {
-                AuthStore.doLogout();
-                navigateTo('/login');
-                return;
-            }
+
+            // NOTE: 401 handling (logout) is centralized in useApi.ts —
+            // the shared client already logs the user out and redirects.
 
             let transformedItems = response?.data?.items || [];
             if (responseDataTransformer) {

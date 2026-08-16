@@ -1,8 +1,5 @@
 // src/utils/ErrorHandle/error.ts
-import { useAuthStore } from '~/stores/auth'
-
 export const handleAxiosError = (status_code: number | undefined, error_message: string | undefined, toast: any) => {
-	const authStore = useAuthStore()
 	let errorMessage = error_message || 'An error occurred.'
 	let errorStatus: string | number = 'UNKNOWN_ERROR'
 
@@ -13,8 +10,9 @@ export const handleAxiosError = (status_code: number | undefined, error_message:
 				errorMessage = error_message || 'Bad Request'
 				break
 			case 401:
+				// Note: session logout on 401 is handled centrally in useApi.ts,
+				// so a stale token never triggers a double logout + double toast here.
 				errorMessage = error_message || 'Unauthorized. Please log in again.'
-				authStore.doLogout()
 				break
 			case 403:
 				errorMessage = error_message || 'Forbidden. You do not have permission.'

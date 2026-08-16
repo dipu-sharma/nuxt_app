@@ -14,30 +14,31 @@ export const useNotifications = () => {
     if (!authStore.user?.id) return
 
     const config = useRuntimeConfig()
-    const apiBase = config.public.API_BASE_URL || 'http://192.168.157.128'
-    
-    // Replace http:// or https:// with ws:// or wss://
+    const apiBase = config.public.API_BASE_URL as string
+    if (!apiBase) return
+
+    // Derive the websocket base from the configured API base
+    // (http:// -> ws://, https:// -> wss://). Never fall back to hardcoded hosts.
     let wsBase = apiBase.replace(/^http/, 'ws')
-    // If the base URL didn't have a protocol for some reason, prepend ws://
     if (!wsBase.startsWith('ws')) {
-      wsBase = 'ws://192.168.157.128'
+      wsBase = `ws://${wsBase}`
     }
 
-    const wsUrl = `${wsBase}/ws/notifications?user_id=${authStore.user.id}`
-    
+    const wsUrl = `${wsBase.replace(/\/$/, '')}/ws/notifications?user_id=${authStore.user.id}`
+
     // Avoid creating multiple connections
     if (ws.value && ws.value.readyState === WebSocket.OPEN) return
 
     ws.value = new WebSocket(wsUrl)
 
     ws.value.onopen = () => {
-      console.log('Notification WebSocket connected.')
+      // connection established
     }
 
     ws.value.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data)
-        
+
         switch (data.type) {
           case 'INVOICE_GENERATED':
             toast.success(`Invoice #${data.invoice_id || ''} is ready for download!`)
@@ -52,19 +53,19 @@ export const useNotifications = () => {
             toast.error(`Payment failed for Order #${data.order_id || ''}.`)
             break
           default:
-            console.log('Received unknown notification:', data)
+            break
         }
       } catch (err) {
         console.error('Error parsing WebSocket message:', err)
       }
     }
 
-    ws.value.onerror = (error) => {
-      console.error('WebSocket Error:', error)
+    ws.value.onerror = () => {
+      // connection errors are handled by onclose; no sensitive info logged
     }
 
     ws.value.onclose = () => {
-      console.log('Notification WebSocket closed.')
+      ws.value = null
     }
   }
 

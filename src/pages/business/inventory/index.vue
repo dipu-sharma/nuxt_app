@@ -1173,6 +1173,20 @@
 			</v-card>
 		</v-dialog>
 
+		<!-- Delete Confirmation Dialogs -->
+		<ConfirmDialog
+			v-model="deleteSupplierDialog"
+			title="Delete Supplier"
+			message="Are you sure you want to delete this supplier?"
+			@confirm="handleDeleteSupplier"
+		/>
+		<ConfirmDialog
+			v-model="deletePODialog"
+			title="Delete Purchase Order"
+			message="Are you sure you want to delete this Purchase Order?"
+			@confirm="handleDeletePO"
+		/>
+
 	</div>
 </template>
 
@@ -1348,6 +1362,12 @@ const showPODetailsModal = ref(false)
 const selectedPO = ref(null)
 const selectedPOItems = ref([])
 const loadingPODetails = ref(false)
+
+// Delete confirmations
+const deleteSupplierDialog = ref(false)
+const deletingSupplier = ref(null)
+const deletePODialog = ref(false)
+const deletingPO = ref(null)
 
 // ─── Forms ────────────────────────────────────────────────────────────────────
 const supplierForm = ref({ name: '', email: '', mobile_number: '', contact_person: '', address: '' })
@@ -1703,12 +1723,19 @@ const saveSupplier = async () => {
 	}
 }
 
-const deleteSupplierAction = async (s) => {
-	if (!confirm('Are you sure you want to delete this supplier?')) return
+const deleteSupplierAction = (s) => {
+	deletingSupplier.value = s
+	deleteSupplierDialog.value = true
+}
+
+const handleDeleteSupplier = async () => {
+	const s = deletingSupplier.value
+	if (!s) return
 	try {
 		const { deleteSupplier } = useInventory()
 		await deleteSupplier(s.supplier_id || s.id)
 		toast.success('Supplier deleted successfully!')
+		deleteSupplierDialog.value = false
 		refresh()
 	} catch (e) {
 		console.error(e)
@@ -1765,12 +1792,19 @@ const editPO = async (po) => {
 	}
 }
 
-const deletePO = async (po) => {
-	if (!confirm('Are you sure you want to delete this Purchase Order?')) return
+const deletePO = (po) => {
+	deletingPO.value = po
+	deletePODialog.value = true
+}
+
+const handleDeletePO = async () => {
+	const po = deletingPO.value
+	if (!po) return
 	try {
 		const { deletePurchaseOrder } = useInventory()
 		await deletePurchaseOrder(po.po_id || po.id)
 		toast.success('Purchase Order deleted successfully!')
+		deletePODialog.value = false
 		refresh()
 	} catch (e) {
 		console.error(e)

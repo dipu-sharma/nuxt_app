@@ -1,23 +1,28 @@
 // src/composables/useSearch.ts
 import { useApi } from './useApi'
 
-let searchController: AbortController | null = null
-
 export const useSearch = () => {
   const api = useApi()
+  // Per-instance controller so concurrent searches on different components
+  // never cancel each other. Module-level mutable state is an SSR hazard.
+  let controller: AbortController | null = null
+
+  onScopeDispose(() => {
+    if (controller) controller.abort()
+  })
 
   return {
     async searchProducts(params: any = {}) {
-      if (searchController) {
-        searchController.abort()
+      if (controller) {
+        controller.abort()
       }
-      searchController = new AbortController()
+      controller = new AbortController()
 
       try {
-        return await api('/api/home/products', { 
-          method: 'GET', 
+        return await api('/api/home/products', {
+          method: 'GET',
           query: params,
-          signal: searchController.signal
+          signal: controller.signal
         })
       } catch (err: any) {
         if (err.name === 'AbortError' || err.message?.includes('aborted')) {

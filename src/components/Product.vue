@@ -29,8 +29,9 @@
 
             <!-- Product Image -->
             <div class="relative z-10 w-full h-full">
-              <img v-if="product.images && product.images.length > 0"
-                :src="product.images[0].image_url || product.images[0].url" :alt="product.product_name || product.name"
+              <img v-if="product.images && product.images.length > 0 && !imageLoadErrors[product.product_id || product.id]"
+                :src="getImageUrl(product.images[0])" :alt="product.product_name || product.name"
+                @error="handleImageError(product.product_id || product.id)"
                 class="w-full h-full object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.12)] group-hover:drop-shadow-[0_20px_30px_rgba(0,0,0,0.2)] transition-all duration-500 group-hover:-translate-y-2 group-hover:scale-110" />
               <div v-else
                 class="w-full h-full flex items-center justify-center bg-secondary/60 rounded-full border border-border/60">
@@ -119,6 +120,7 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cartStore'
 import { useRouter } from 'vue-router'
@@ -126,6 +128,25 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 const authStore = useAuthStore()
 const cartStore = useCartStore()
+const config = useRuntimeConfig()
+
+const imageLoadErrors = ref({})
+const handleImageError = (id) => {
+  if (id) {
+    imageLoadErrors.value[id] = true
+  }
+}
+
+const getImageUrl = (image) => {
+  if (!image) return ''
+  // If we have a relative file_url, construct the absolute URL using the known working API_BASE_URL
+  if (image.file_url) {
+    const baseUrl = config.public.API_BASE_URL || ''
+    // Ensure we don't double up slashes
+    return `${baseUrl.replace(/\/$/, '')}/${image.file_url.replace(/^\//, '')}`
+  }
+  return image.image_url || image.url || ''
+}
 
 const props = defineProps({
   products: {

@@ -94,7 +94,6 @@ const closeDialog = () => {
 	emit('update:modelValue', false)
 }
 const createData = (value) => {
-	console.log('value', value)
 	if (value == 'yes') {
 		emit('yes')
 	} else {

@@ -4,7 +4,7 @@ import { useAuthStore } from '@/stores/auth'
 
 export default defineNuxtRouteMiddleware(async (to) => {
 	const authStore = useAuthStore()
-	const { token, user, role } = storeToRefs(authStore)
+	const { token, role, businessStatus } = storeToRefs(authStore)
 
 	// Sync state from cookies (SSR-safe)
 	const cookieToken = useCookie('auth_token').value
@@ -14,17 +14,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
 	const cookieRole = useCookie('role').value
 	if (cookieRole) {
 		role.value = cookieRole
-	}
-
-	if (import.meta.client) {
-		const localStorageUser = localStorage.getItem('user')
-		if (localStorageUser && !user.value) {
-			try {
-				user.value = JSON.parse(localStorageUser)
-			} catch (e) {
-				console.error('Error parsing user from localStorage', e)
-			}
-		}
 	}
 
 	// Public routes
@@ -45,14 +34,25 @@ export default defineNuxtRouteMiddleware(async (to) => {
 		return navigateTo('/login')
 	}
 
+	// Security: validate the session against the server before granting access.
+	// The role cookie is client-controllable, so we never trust it for
+	// authorization — the backend enforces real permissions. On the client we
+	// re-validate once per app session; `validateSession()` overwrites the role
+	// with the server-provided value. A `null` result means the backend was
+	// unreachable — allow the request through rather than force-logging out.
+	if (import.meta.client && !authStore.sessionValidated) {
+		const valid = await authStore.validateSession()
+		if (valid === false) return navigateTo('/login')
+	}
+
 	// Role-based redirection for root
 	if (to.path === '/' && role.value) {
 		return navigateTo(getRoleHome(role.value))
 	}
 
-	// Business setup and status routing check
+	// Business setup and status routing check (client-side only, fetched once)
 	if (['BUSINESS_OWNER', 'BUSINESS_MEMBER'].includes(role.value || '')) {
-		if (authStore.businessStatus === null && token.value) {
+		if (import.meta.client && businessStatus.value === null && token.value) {
 			try {
 				const { getProfile } = useBusinessProfile()
 				const res = await getProfile()
@@ -67,22 +67,22 @@ export default defineNuxtRouteMiddleware(async (to) => {
 			}
 		}
 
-		if (authStore.businessStatus === 'NOT_SET' || authStore.businessStatus === 'PENDING') {
+		if (businessStatus.value === 'NOT_SET' || businessStatus.value === 'PENDING') {
 			if (to.path !== '/business/setup') {
 				return navigateTo('/business/setup')
 			}
-		} else if (authStore.businessStatus === 'ACTIVE') {
+		} else if (businessStatus.value === 'ACTIVE') {
 			if (to.path === '/business/setup') {
 				return navigateTo('/business')
 			}
 		}
 	}
 
-	// Role-based access control
+	// Role-based access control (UI-only convenience; backend must authorize)
 	if (role.value) {
 		const rolePathPrefix = getRolePathPrefix(role.value)
 		const sharedRoutes = ['/settings', '/profile', '/logout', '/business/branches', '/business/setup']
-		
+
 		const isSharedRoute = sharedRoutes.some((route) => to?.path?.startsWith(route))
 		const isRoleAllowed = to.path.startsWith(rolePathPrefix) || isSharedRoute
 

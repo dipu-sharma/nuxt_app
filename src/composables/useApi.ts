@@ -1,30 +1,22 @@
 // src/composables/useApi.ts
 import { toast } from 'vue3-toastify'
-import { handleAxiosError } from '@/utils/ErrorHandle/error'
-import { useAuthStore } from '~/stores/auth'
-
-/**
- * Read a cookie value directly from document.cookie (always fresh, client-only).
- * Falls back to null on server.
- */
-const getRawCookie = (name: string): string | null => {
-  if (!import.meta.client) return null
-  const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'))
-  return match ? decodeURIComponent(match[1]) : null
-}
 
 export const useApi = () => {
   const config = useRuntimeConfig()
-  const baseURL = (config.public.API_BASE_URL || 'http://192.168.157.128:8001') as string
+  const baseURL = config.public.API_BASE_URL as string
 
-  // Nuxt reactive cookie ref — works on server and initially on client
+  // Nuxt reactive cookie ref — works on server and initially on client.
+  // The store writes this cookie on login, so the value is always fresh.
   const tokenCookie = useCookie('auth_token')
 
   const fetchInstance = $fetch.create({
     baseURL,
+    timeout: 15000,
     async onRequest({ options }) {
-      // Priority: Nuxt cookie ref → document.cookie (raw, always fresh) → nothing
-      const token = tokenCookie.value || getRawCookie('auth_token')
+      const { useAuthStore } = await import('~/stores/auth')
+      const authStore = useAuthStore()
+      // Prefer the in-memory store token (always fresh), fall back to the cookie.
+      const token = authStore.token || tokenCookie.value || null
 
       const headers = {
         Accept: 'application/json',
@@ -48,20 +40,23 @@ export const useApi = () => {
         'An error occurred'
 
       if (response.status === 401) {
+        // Single, centralized 401 handler: log the session out and redirect.
+        const { useAuthStore } = await import('~/stores/auth')
         const authStore = useAuthStore()
-        authStore.doLogout()
+        await authStore.doLogout({ redirect: true })
         return
       }
 
       if (response.status !== 403 && response.status !== 404) {
+        const { handleAxiosError } = await import('@/utils/ErrorHandle/error')
         handleAxiosError(response.status, message, toast)
       }
-    }
+    },
   })
 
   return async (request: string, options: any = {}) => {
     const method = (options.method || 'GET').toUpperCase()
-    
+
     // Only deduplicate GET requests
     if (method !== 'GET') {
       return fetchInstance(request, options)

@@ -37,6 +37,14 @@
       accept="image/*"
       @change="onFileChange"
     />
+
+    <!-- Delete Confirmation Dialog -->
+    <ConfirmDialog
+      v-model="deleteDialog"
+      title="Remove Profile Picture"
+      message="Are you sure you want to remove your profile picture?"
+      @confirm="handleDeleteImage"
+    />
   </div>
 </template>
 
@@ -56,6 +64,7 @@ const fileInput = ref(null)
 const profileImageUrl = ref(null)
 const loading = ref(false)
 const hasExistingPicture = ref(false)
+const deleteDialog = ref(false)
 
 const { getProfilePicture, uploadProfilePicture, updateProfilePicture, deleteProfilePicture } = useProfile()
 
@@ -120,16 +129,19 @@ const onFileChange = async (event) => {
   }
 }
 
-const deleteImage = async () => {
+const deleteImage = () => {
   if (loading.value) return
-  if (!confirm('Are you sure you want to remove your profile picture?')) return
+  deleteDialog.value = true
+}
 
+const handleDeleteImage = async () => {
   loading.value = true
   try {
     const res = await deleteProfilePicture()
     toast.success(res?.data?.message || 'Profile picture removed successfully.')
     profileImageUrl.value = null
     hasExistingPicture.value = false
+    deleteDialog.value = false
   } catch (error) {
     toast.error(error?.data?.detail || 'Failed to delete profile picture.')
   } finally {

@@ -7,19 +7,12 @@
 </template>
 
 <script setup>
-import { storeToRefs } from 'pinia'
 import { useAuthStore } from '~/stores/auth'
 const authStore = useAuthStore()
-
-const { role } = storeToRefs(authStore)
 
 onMounted(() => {
 	if (!authStore.isAuthenticated) {
 		navigateTo('/login')
-	} else {
-		if (role.value !== 'superadmin') {
-			navigateTo('/not-authorized')
-		}
 	}
 })
 </script>
