@@ -16,7 +16,7 @@
           </div>
 
           <!-- Top Image Platform -->
-          <div class="relative mx-auto mt-6 mb-3 w-32 h-32 flex items-center justify-center">
+          <div class="relative mx-auto mt-6 mb-3 w-48 h-48 flex items-center justify-center">
             <!-- Image glow circle -->
             <div
               class="absolute inset-0 rounded-full bg-gradient-to-br from-secondary to-background scale-110 blur-xl opacity-80 group-hover:opacity-100 transition-opacity duration-500">
@@ -28,14 +28,14 @@
               style="transition: border-color 0.5s, transform 3s linear;"></div>
 
             <!-- Product Image -->
-            <div class="relative z-10 w-full h-full">
+            <div class="relative z-10 w-full h-full p-3">
               <img v-if="product.images && product.images.length > 0 && !imageLoadErrors[product.product_id || product.id]"
                 :src="getImageUrl(product.images[0])" :alt="product.product_name || product.name"
                 @error="handleImageError(product.product_id || product.id)"
                 class="w-full h-full object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.12)] group-hover:drop-shadow-[0_20px_30px_rgba(0,0,0,0.2)] transition-all duration-500 group-hover:-translate-y-2 group-hover:scale-110" />
               <div v-else
                 class="w-full h-full flex items-center justify-center bg-secondary/60 rounded-full border border-border/60">
-                <Icon name="mdi:image-outline" class="w-10 h-10 text-text/20" />
+                <Icon name="mdi:image-outline" class="w-12 h-12 text-text/20" />
               </div>
             </div>
 
@@ -139,13 +139,18 @@ const handleImageError = (id) => {
 
 const getImageUrl = (image) => {
   if (!image) return ''
-  // If we have a relative file_url, construct the absolute URL using the known working API_BASE_URL
+  
+  // 1. Prefer fully qualified URL if provided by backend (e.g. S3/LocalStack)
+  if (image.url) return image.url
+  if (image.image_url) return image.image_url
+
+  // 2. Fallback to manual relative construction
   if (image.file_url) {
     const baseUrl = config.public.API_BASE_URL || ''
-    // Ensure we don't double up slashes
     return `${baseUrl.replace(/\/$/, '')}/${image.file_url.replace(/^\//, '')}`
   }
-  return image.image_url || image.url || ''
+  
+  return ''
 }
 
 const props = defineProps({
