@@ -27,10 +27,11 @@
         <select v-model="filterRole" @change="loadUsers"
           class="w-full pl-5 pr-10 py-3 bg-background border border-border rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all appearance-none cursor-pointer text-text">
           <option value="">All Roles</option>
-          <option value="ADMIN">Admin</option>
-          <option value="BUSINESS_OWNER">Business Owner</option>
-          <option value="BUSINESS_MEMBER">Business Member</option>
-          <option value="USER">Customer</option>
+          <option :value="UserType.SUPERADMIN">Super Admin</option>
+          <option :value="UserType.ADMIN">Admin</option>
+          <option :value="UserType.BUSINESS_OWNER">Business Owner</option>
+          <option :value="UserType.BUSINESS_MEMBER">Business Member</option>
+          <option :value="UserType.USER">Customer</option>
         </select>
         <Icon name="mdi:chevron-down" class="absolute right-4 top-1/2 -translate-y-1/2 text-text opacity-40 pointer-events-none w-5 h-5" />
       </div>
@@ -159,6 +160,7 @@
 <script setup>
 import { toast } from 'vue3-toastify'
 import { useDebounceFn } from '@vueuse/core'
+import { UserType, UserStatus } from '~/utils/enums'
 
 definePageMeta({
   title: 'User Management',
@@ -188,10 +190,11 @@ const headers = [
 
 const roleClass = (role) => {
   const map = {
-    ADMIN: 'bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400',
-    BUSINESS_OWNER: 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400',
-    BUSINESS_MEMBER: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400',
-    USER: 'bg-stone-50 text-stone-600 dark:bg-stone-800 dark:text-stone-400',
+    [UserType.SUPERADMIN]: 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400',
+    [UserType.ADMIN]: 'bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400',
+    [UserType.BUSINESS_OWNER]: 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400',
+    [UserType.BUSINESS_MEMBER]: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400',
+    [UserType.USER]: 'bg-stone-50 text-stone-600 dark:bg-stone-800 dark:text-stone-400',
   }
   return map[role] || 'bg-stone-50 text-stone-600 dark:bg-stone-800 dark:text-stone-400'
 }

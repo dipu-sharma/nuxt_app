@@ -49,7 +49,7 @@
 						<div class="absolute inset-0 bg-gradient-to-tr from-indigo-500/10 to-cyan-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
 						<img
 							v-if="mainImage"
-							:src="mainImage"
+							:src="getImageUrl(mainImage)"
 							:alt="product.name || 'Product image'"
 							decoding="async"
 							class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"

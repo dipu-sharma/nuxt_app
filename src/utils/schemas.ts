@@ -93,6 +93,7 @@ export const ProductPayloadSchema = z.object({
   is_active: z.boolean().optional().default(true),
   is_featured: z.boolean().optional().default(false),
   low_stock_threshold: z.number().min(0).optional().nullable(),
+  business_id: z.union([z.string(), z.number()]).optional().nullable(),
 })
 
 

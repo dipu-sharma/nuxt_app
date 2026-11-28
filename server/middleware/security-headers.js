@@ -19,7 +19,7 @@ export default defineEventHandler((event) => {
 
   // Allow connections and images from the configured API base
   // (and its WebSocket counterpart).
-  const connectSources = ["'self'"]
+  const connectSources = ["'self'", 'https://api.postalpincode.in', 'https://js.stripe.com']
   const imgSources = ["'self'", 'data:', 'blob:', 'https:']
   if (apiBase) {
     connectSources.push(apiBase)
@@ -30,17 +30,24 @@ export default defineEventHandler((event) => {
       const url = new URL(apiBase)
       imgSources.push(`${url.protocol}//${url.hostname}:*`)
       connectSources.push(`${url.protocol}//${url.hostname}:*`)
+      connectSources.push(`ws://${url.hostname}:*`)
+      connectSources.push(`wss://${url.hostname}:*`)
     } catch (e) {}
   }
 
+  const isProd = process.env.NODE_ENV === 'production'
+  const scriptSrc = isProd
+    ? `script-src 'self' 'nonce-${nonce}' https://js.stripe.com https://www.google.com https://www.gstatic.com`
+    : `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://www.google.com https://www.gstatic.com`
+
   const csp = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' https://www.google.com https://www.gstatic.com ${process.env.NODE_ENV === 'production' ? '' : "'unsafe-inline' 'unsafe-eval'"}`,
+    scriptSrc,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     `img-src ${imgSources.join(' ')}`,
     `connect-src ${connectSources.join(' ')}`,
-    "frame-src https://www.google.com",
+    "frame-src https://js.stripe.com https://www.google.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -81,8 +81,7 @@
 					</li>
 					<!-- Cart Icon -->
 					<ClientOnly>
-						<li v-if="!authStore.role || authStore.role?.toUpperCase() === 'USER'"
-							class="relative py-1 px-4 flex items-center">
+						<li class="relative py-1 px-4 flex items-center">
 							<NuxtLink to="/user/cart"
 								class="relative text-text/70 hover:text-primary transition-colors focus:outline-none"
 								aria-label="Cart">
@@ -133,6 +132,11 @@
 									class="block px-4 py-2.5 text-sm text-text/80 hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3">
 									<Icon name="mdi:package-variant" class="w-4 h-4" /> My Orders
 								</NuxtLink>
+
+								<NuxtLink v-if="dashboardLink" :to="dashboardLink"
+									class="block px-4 py-2.5 text-sm text-text/80 hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-3">
+									<Icon name="mdi:view-dashboard-outline" class="w-4 h-4" /> Dashboard
+								</NuxtLink>
 								<div class="h-px bg-border/50 my-2"></div>
 								<button @click="logout"
 									class="block w-full text-left px-4 py-2.5 text-sm text-red-500 hover:bg-red-500/10 transition-colors flex items-center gap-3 font-medium">
@@ -163,6 +167,13 @@ const themeStore = useThemeStore()
 const authStore = useAuthStore()
 const cartStore = useCartStore()
 const locationStore = useLocationStore()
+
+const dashboardLink = computed(() => {
+	const role = authStore.role
+	if (role === 'ADMIN' || role === 'SUPERADMIN') return '/admin'
+	if (role === 'BUSINESS_OWNER' || role === 'BUSINESS_MEMBER') return '/business/branches'
+	return null
+})
 
 const themeIcon = computed(() => {
 	switch (themeStore.currentTheme) {

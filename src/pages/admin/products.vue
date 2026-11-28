@@ -1009,7 +1009,7 @@ const saveProduct = async () => {
 			is_active: productData.value.is_active,
 			is_featured: productData.value.is_featured,
 			low_stock_threshold: Number(productData.value.quantity),
-			business_id: selectedBusinessId.value ? Number(selectedBusinessId.value) : undefined
+			business_id: selectedBusinessId.value ? selectedBusinessId.value : undefined
 		}
 
 		const parsed = ProductPayloadSchema.safeParse(payload)

@@ -93,7 +93,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
 	// Role-based access control (UI-only convenience; backend must authorize)
 	if (role.value) {
 		const rolePathPrefix = getRolePathPrefix(role.value)
-		const sharedRoutes = ['/settings', '/profile', '/logout', '/business/branches', '/business/setup']
+		const sharedRoutes = ['/settings', '/profile', '/logout', '/business/branches', '/business/setup', '/user']
 
 		const isSharedRoute = sharedRoutes.some((route) => to?.path?.startsWith(route))
 		const isRoleAllowed = to.path.startsWith(rolePathPrefix) || isSharedRoute

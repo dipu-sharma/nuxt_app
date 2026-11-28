@@ -59,6 +59,11 @@ export const useApi = () => {
   return async (request: string, options: any = {}) => {
     const method = (options.method || 'GET').toUpperCase()
 
+    // Prevent duplicate /api/api/ in the final URL if API_BASE_URL already includes /api
+    if (baseURL.endsWith('/api') && request.startsWith('/api/')) {
+      request = request.replace(/^\/api/, '')
+    }
+
     // Only deduplicate GET requests
     if (method !== 'GET') {
       return fetchInstance(request, options)

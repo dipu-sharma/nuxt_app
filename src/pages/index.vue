@@ -170,6 +170,13 @@
             <!-- Products component -->
             <div v-else>
               <LazyProduct :products="filteredProducts" />
+
+              <!-- Loading More Indicator -->
+              <div v-if="loadingMore" class="flex justify-center pb-12 mt-4">
+                <div class="relative flex items-center justify-center">
+                  <div class="w-12 h-12 rounded-full border-4 border-primary/20 border-t-primary animate-spin"></div>
+                </div>
+              </div>
             </div>
             <template #fallback>
               <div class="flex justify-center p-12"><div class="animate-pulse font-bold text-primary">Loading products...</div></div>
@@ -183,7 +190,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useProducts } from '~/composables/useProducts'
 import { useSearch } from '~/composables/useSearch'
 import { useLocationStore } from '~/stores/locationStore'
@@ -227,15 +234,55 @@ const fetchParams = computed(() => {
   return params
 })
 
-const { data: productResponse, refresh } = await useAsyncData(
-  'homeProducts',
-  () => searchProducts(fetchParams.value).catch(() => ([])),
-  { watch: [fetchParams] }
-)
+const allProducts = ref([])
+const hasMore = ref(false)
+const nextCursor = ref(null)
+const loadingMore = ref(false)
+
+const { data: productResponse, refresh } = await useAsyncData('homeProducts', () => {
+  return searchProducts(fetchParams.value).catch(() => ([]))
+})
+
+watch(productResponse, (res) => {
+  if (res) {
+    allProducts.value = res.products || res.data?.products || res.data?.items || res.data || []
+    hasMore.value = !!res.has_more || !!res.data?.has_more
+    nextCursor.value = res.next_cursor || res.data?.next_cursor || null
+  }
+}, { immediate: true })
+
+const loadMoreProducts = async () => {
+  if (loadingMore.value || !hasMore.value || !nextCursor.value) return
+  loadingMore.value = true
+  
+  const params = { ...fetchParams.value, cursor: nextCursor.value }
+  try {
+    const res = await searchProducts(params)
+    if (res) {
+      const newProducts = res.products || res.data?.products || res.data?.items || res.data || []
+      allProducts.value.push(...newProducts)
+      hasMore.value = !!res.has_more || !!res.data?.has_more
+      nextCursor.value = res.next_cursor || res.data?.next_cursor || null
+    }
+  } catch (err) {
+    console.error(err)
+  } finally {
+    loadingMore.value = false
+  }
+}
+
+const handleScroll = () => {
+  // Trigger load more when user is 500px away from the bottom of the page
+  if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 500) {
+    loadMoreProducts()
+  }
+}
 
 const categoriesData = ref([])
 
 onMounted(async () => {
+  window.addEventListener('scroll', handleScroll)
+  
   try {
     await locationStore.initLocation()
   } catch (e) {}
@@ -244,7 +291,13 @@ onMounted(async () => {
     categoriesData.value = res?.data || []
   } catch (e) {}
 
-  refresh()
+  if (allProducts.value.length === 0) {
+    refresh()
+  }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', handleScroll)
 })
 
 // Debounce the refresh function so we don't spam the API on every keystroke
@@ -268,13 +321,7 @@ const flattenCategories = (cats) => {
 }
 
 const products = computed(() => {
-  const res = productResponse.value
-  if (!res) return []
-  if (Array.isArray(res)) return res
-  if (res.products) return res.products
-  if (res.data?.products) return res.data.products
-  if (res.data?.items) return res.data.items
-  return res.data || []
+  return allProducts.value
 })
 
 const categoriesList = computed(() => {

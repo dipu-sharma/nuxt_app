@@ -104,7 +104,18 @@
 					</v-tooltip>
 				</li>
 
-
+				<!-- Cart Icon -->
+				<li class="relative">
+					<NuxtLink to="/user/cart"
+						class="rounded-full focus:outline-none focus:shadow-outline-purple p-2 hover:bg-primary/10 transition-colors flex items-center justify-center w-10 h-10"
+						aria-label="Cart">
+						<Icon name="mdi:cart-outline" class="w-5 h-5" />
+						<span v-if="cartStore.totalItems > 0"
+							class="absolute top-1 right-1 inline-flex items-center justify-center min-w-[16px] h-4 text-[10px] font-bold text-white bg-primary rounded-full">
+							{{ cartStore.totalItems > 99 ? '99+' : cartStore.totalItems }}
+						</span>
+					</NuxtLink>
+				</li>
 
 				<!-- Notifications menu -->
 				<li class="relative">
@@ -217,7 +228,7 @@
 								<v-list-item-title class="font-medium text-sm">My Profile</v-list-item-title>
 							</v-list-item>
 
-							<v-list-item v-if="authStore.role === 'USER'" to="/user/wishlist"
+							<v-list-item to="/user/wishlist"
 								class="rounded-xl transition-all hover:bg-primary/10 hover:text-primary hover:translate-x-1"
 								active-class="bg-primary/10 text-primary">
 								<template v-slot:prepend>
@@ -226,7 +237,7 @@
 								<v-list-item-title class="font-medium text-sm">My Wishlist</v-list-item-title>
 							</v-list-item>
 
-							<v-list-item v-if="authStore.role === 'USER'" to="/user?tab=orders"
+							<v-list-item to="/user?tab=orders"
 								class="rounded-xl transition-all hover:bg-primary/10 hover:text-primary hover:translate-x-1"
 								active-class="bg-primary/10 text-primary">
 								<template v-slot:prepend>
