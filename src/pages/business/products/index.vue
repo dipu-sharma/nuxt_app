@@ -66,6 +66,7 @@
             <div class="flex items-center gap-3 py-2">
               <div class="w-12 h-12 rounded-xl border overflow-hidden bg-secondary flex-shrink-0 flex items-center justify-center p-0.5 border-border">
                 <img v-if="(item.raw || item).images?.[0]?.url || (item.raw || item).images?.[0]?.image_url" :src="(item.raw || item).images[0].url || (item.raw || item).images[0].image_url"
+                  loading="lazy" decoding="async"
                   class="w-full h-full object-cover rounded-lg mix-blend-multiply dark:mix-blend-normal" />
                 <Icon v-else name="mdi:package-variant-closed" class="w-6 h-6 text-text opacity-30" />
               </div>
@@ -606,7 +607,7 @@
               <div class="flex flex-wrap gap-3">
                 <div v-for="(img, idx) in selectedProduct.images" :key="idx" 
                   class="w-24 h-24 rounded-xl border border-border bg-secondary flex items-center justify-center p-1 overflow-hidden shadow-sm hover:scale-105 transition-transform cursor-pointer">
-                  <img :src="img.image_url || img.url || img.file_url" class="w-full h-full object-cover rounded-lg" />
+                  <img :src="img.image_url || img.url || img.file_url" loading="lazy" decoding="async" class="w-full h-full object-cover rounded-lg" />
                 </div>
               </div>
             </div>
@@ -635,8 +636,9 @@
 
 <script setup>
 import { toast } from 'vue3-toastify'
+import { defineAsyncComponent } from 'vue'
 import { ProductPayloadSchema } from '@/utils/schemas'
-import ProductImageUpload from '@/components/ProductImageUpload.vue'
+const ProductImageUpload = defineAsyncComponent(() => import('@/components/ProductImageUpload.vue'))
 import { useDebounceFn } from '@vueuse/core'
 
 definePageMeta({

@@ -3,7 +3,9 @@ import { toast } from 'vue3-toastify'
 
 export const useApi = () => {
   const config = useRuntimeConfig()
-  const baseURL = config.public.API_BASE_URL as string
+  const baseURL = import.meta.server
+    ? ((config.serverApiUrl as string) || (config.API_BASE_URL as string) || 'http://app:8000')
+    : ((config.public.API_BASE_URL as string) || 'http://localhost:8001')
 
   // Nuxt reactive cookie ref — works on server and initially on client.
   // The store writes this cookie on login, so the value is always fresh.

@@ -1,8 +1,10 @@
 <template>
-	<VitePwaManifest />
-	<NuxtLayout>
-		<NuxtPage />
-	</NuxtLayout>
+	<div id="__app">
+		<VitePwaManifest />
+		<NuxtLayout>
+			<NuxtPage :page-key="route => route.path" />
+		</NuxtLayout>
+	</div>
 </template>
 
 <script setup>
@@ -20,6 +22,13 @@ useHead({
 	htmlAttrs: {
 		'data-theme': () => themeStore.currentTheme,
 	},
+	script: [
+		{
+			// Inline anti-flicker script executes before initial paint
+			innerHTML: `(function(){try{var m=document.cookie.match(/(?:^|; )theme=([^;]*)/);var t=(m?decodeURIComponent(m[1]):null)||localStorage.getItem('theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})()`,
+			type: 'text/javascript',
+		},
+	],
 })
 </script>
 
@@ -28,6 +37,9 @@ useHead({
 body {
 	background-color: rgb(var(--color-background));
 	color: rgb(var(--color-text));
-	transition: background-color 0.3s, color 0.3s;
+}
+
+html, body {
+	overflow-x: hidden;
 }
 </style>

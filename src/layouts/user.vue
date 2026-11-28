@@ -1,5 +1,5 @@
 <template>
-  <div style="background-color: rgb(var(--color-background)); min-height: 100vh" class="relative overflow-hidden transition-colors duration-500">
+  <div style="background-color: rgb(var(--color-background)); min-height: 100vh" class="relative overflow-hidden">
     <div class="fixed inset-0 pointer-events-none z-0">
       <div class="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-accent/5 opacity-80 mix-blend-normal" />
       <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/20 rounded-full blur-[120px] mix-blend-multiply opacity-50 animate-blob" />
@@ -44,7 +44,14 @@ const authStore = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 
-const activeTab = ref(route.query.tab || 'overview')
+const activeTab = ref(route.query.tab ? String(route.query.tab) : 'overview')
+
+watch(
+  () => route.query.tab,
+  (newTab) => {
+    activeTab.value = newTab ? String(newTab) : 'overview'
+  }
+)
 
 const pageTitle = computed(() => {
   const titles = {

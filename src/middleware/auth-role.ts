@@ -15,6 +15,10 @@ export default defineNuxtRouteMiddleware(async (to) => {
 	if (cookieRole) {
 		role.value = cookieRole
 	}
+	const cookieBizStatus = useCookie('business_status').value
+	if (cookieBizStatus && !authStore.businessStatus) {
+		authStore.businessStatus = cookieBizStatus
+	}
 
 	// Public routes
 	const publicRoutes = ['/login', '/register', '/forgot-password', '/verification']
@@ -50,20 +54,28 @@ export default defineNuxtRouteMiddleware(async (to) => {
 		return navigateTo(getRoleHome(role.value))
 	}
 
-	// Business setup and status routing check (client-side only, fetched once)
-	if (['BUSINESS_OWNER', 'BUSINESS_MEMBER'].includes(role.value || '')) {
-		if (import.meta.client && businessStatus.value === null && token.value) {
+	// Business setup and status routing check (Only BUSINESS_OWNER requires setup check; BUSINESS_MEMBER is invited staff)
+	if (role.value === 'BUSINESS_OWNER') {
+		if (import.meta.client && authStore.businessStatus === null && token.value) {
 			try {
 				const { getProfile } = useBusinessProfile()
 				const res = await getProfile()
 				const bizData = res?.data || res
 				if (bizData && (bizData.status || bizData.business_id)) {
-					authStore.businessStatus = bizData.status || 'PENDING'
+					const status = bizData.status || 'ACTIVE'
+					authStore.setBusinessStatus(status)
 				} else {
-					authStore.businessStatus = 'NOT_SET'
+					authStore.setBusinessStatus('NOT_SET')
 				}
-			} catch (err) {
-				authStore.businessStatus = 'NOT_SET'
+			} catch (err: any) {
+				const status = err?.response?.status || err?.statusCode || err?.status
+				// Only if backend explicitly responded 404 (No business found) should we mark NOT_SET
+				if (status === 404) {
+					authStore.setBusinessStatus('NOT_SET')
+				} else {
+					console.error('Failed to fetch business profile in middleware:', err)
+					// Do not overwrite businessStatus on temporary network/server error
+				}
 			}
 		}
 

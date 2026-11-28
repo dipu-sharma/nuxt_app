@@ -36,6 +36,12 @@ export const useThemeStore = defineStore('theme', () => {
 	function toggleTheme() {
 		const currentIndex = themes.indexOf(currentTheme.value)
 		const nextIndex = (currentIndex + 1) % themes.length
+		if (import.meta.client) {
+			document.documentElement.classList.add('theme-transitioning')
+			setTimeout(() => {
+				document.documentElement.classList.remove('theme-transitioning')
+			}, 350)
+		}
 		setTheme(themes[nextIndex])
 	}
 

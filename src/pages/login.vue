@@ -1,9 +1,9 @@
 <template>
 	<div class="flex justify-center items-center">
-		<div class="glass-card-light flex flex-col lg:flex-row w-full overflow-hidden shadow-xl border border-slate-200 animate-fade-in bg-white/70 backdrop-blur-xl rounded-3xl">
+		<div class="glass-card-light flex flex-col lg:flex-row w-full overflow-hidden shadow-xl border border-slate-200 bg-white/70 backdrop-blur-xl rounded-3xl">
 			<!-- Left Side: Form -->
 			<div class="w-full lg:w-1/2 p-8 sm:p-12 lg:p-16 flex flex-col justify-center">
-				<div class="animate-slide-down">
+				<div>
 					<!-- Logo -->
 					<div class="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-200 mx-auto lg:mx-0 mb-8">
 						<svg
@@ -23,7 +23,7 @@
 
 				<div class="w-full mt-10">
 					<!-- SSO Buttons -->
-					<div class="flex flex-col sm:flex-row gap-4 animate-slide-up" style="animation-delay: 0.1s;">
+					<div class="flex flex-col sm:flex-row gap-4">
 						<button
 							@click="handleGoogleLogin"
 							class="flex-1 border border-slate-200 py-3 px-4 rounded-xl text-slate-700 font-medium flex items-center justify-center gap-3 hover:bg-slate-50 transition-all duration-300"
@@ -46,7 +46,7 @@
 					</div>
 
 					<!-- Divider -->
-					<div class="relative my-10 animate-fade-in" style="animation-delay: 0.2s;">
+					<div class="relative my-10">
 						<div class="absolute inset-0 flex items-center">
 							<div class="w-full border-t border-slate-100"></div>
 						</div>
@@ -56,7 +56,7 @@
 					</div>
 
 					<!-- Form -->
-					<form class="space-y-5 animate-slide-up" style="animation-delay: 0.3s;" @submit.prevent="handleLogin">
+					<form class="space-y-5" @submit.prevent="handleLogin">
 						<div class="relative group">
 							<div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600 transition-colors">
 								<Icon name="mdi:email-outline" class="w-5 h-5" />
@@ -121,11 +121,7 @@
 				<div class="absolute bottom-1/4 -left-20 w-64 h-64 bg-purple-500/5 rounded-full blur-[100px]"></div>
 				
 				<div class="relative z-10 text-center animate-float">
-					<img 
-						src="https://storage.googleapis.com/devitary-image-host.appspot.com/15848031292911696601-undraw_designer_life_w96d.svg" 
-						alt="Login illustration"
-						class="max-w-md drop-shadow-xl"
-					/>
+					<LazyIllustrationsLoginIllustration />
 					<div class="mt-12 space-y-4">
 						<h2 class="text-3xl font-bold text-slate-900">Advanced Management</h2>
 						<p class="text-slate-500 max-w-sm mx-auto">
@@ -197,8 +193,12 @@ const handleLogin = async () => {
 					try {
 						const { getProfile } = useBusinessProfile()
 						const bizResponse = await getProfile()
-						if (bizResponse?.data?.business_id) {
-							userData.business_id = bizResponse.data.business_id
+						const bizData = bizResponse?.data || bizResponse
+						if (bizData?.status) {
+							authStore.setBusinessStatus(bizData.status)
+						}
+						if (bizData?.business_id) {
+							userData.business_id = bizData.business_id
 						}
 					} catch (e) {
 						console.error('Failed to load business profile during login:', e)
@@ -258,49 +258,8 @@ const redirectToRole = (userType) => {
 </script>
 
 <style scoped>
-.animate-fade-in {
-	animation: fadeIn 0.8s ease-out forwards;
-}
-
-.animate-slide-up {
-	opacity: 0;
-	animation: slideUp 0.8s ease-out forwards;
-}
-
-.animate-slide-down {
-	opacity: 0;
-	animation: slideDown 0.8s ease-out forwards;
-}
-
 .animate-float {
 	animation: float 6s ease-in-out infinite;
-}
-
-@keyframes fadeIn {
-	from { opacity: 0; }
-	to { opacity: 1; }
-}
-
-@keyframes slideUp {
-	from {
-		opacity: 0;
-		transform: translateY(30px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
-}
-
-@keyframes slideDown {
-	from {
-		opacity: 0;
-		transform: translateY(-30px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
 }
 
 @keyframes float {

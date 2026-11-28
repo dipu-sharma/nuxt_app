@@ -18,7 +18,7 @@
 		<!-- PDF Canvas -->
 		<div v-if="images.length" class="relative mb-4 border-2 border-dashed border-gray-400" ref="canvas" style="aspect-ratio: 1 / 1.414; width: 100%; max-width: 600px;">
 			<div v-for="image in images" :key="image.id" :id="'image-' + image.id" class="absolute touch-none" :style="{ transform: `translate(${image.x}px, ${image.y}px)`, width: `${image.width}px`, height: `${image.height}px` }">
-				<img :src="image.src" class="w-full h-full" />
+				<img :src="image.src" loading="lazy" decoding="async" class="w-full h-full" />
 				<div class="absolute top-0 right-0 p-1 bg-red-500 text-white rounded-full cursor-pointer" @click="removeImage(image.id)">
 					<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
 						<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
@@ -42,8 +42,6 @@
 
 <script setup>
 import { ref, onMounted, nextTick } from 'vue'
-import interact from 'interactjs'
-import jsPDF from 'jspdf'
 
 const images = ref([])
 const isGenerating = ref(false)
@@ -77,7 +75,8 @@ const removeImage = (id) => {
 	images.value = images.value.filter((image) => image.id !== id)
 }
 
-const initInteract = () => {
+const initInteract = async () => {
+	const { default: interact } = await import('interactjs')
 	interact('.touch-none')
 		.draggable({
 			listeners: {
@@ -132,6 +131,7 @@ const generatePdf = async () => {
 	if (isGenerating.value) return
 	isGenerating.value = true
 
+	const { default: jsPDF } = await import('jspdf')
 	const doc = new jsPDF('p', 'mm', 'a4') // A4 size in mm
 	const a4Width = 210
 	const a4Height = 297

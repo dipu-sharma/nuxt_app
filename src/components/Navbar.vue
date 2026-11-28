@@ -1,11 +1,40 @@
 <template>
 	<header>
 		<nav ref="navRef"
-			class="fixed top-0 left-0 right-0 flex flex-wrap items-center justify-between w-full py-3 md:py-1 px-4 text-lg shadow-[0_4px_30px_rgba(0,0,0,0.1)] z-50 bg-background/40 backdrop-blur-2xl border-b border-border/30 transition-colors duration-500">
-			<div class="md:py-2 md:px-4">
-				<NuxtLink to="/"
-					class="text-2xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-purple-500 hover:to-indigo-500 transition-all duration-300 tracking-tight">
-					D-Shop </NuxtLink>
+			class="fixed top-0 left-0 right-0 flex flex-wrap items-center justify-between w-full py-3 md:py-1 px-4 text-lg shadow-[0_4px_30px_rgba(0,0,0,0.1)] z-50 bg-background/40 backdrop-blur-2xl border-b border-border/30">
+			<div class="flex items-center gap-2 sm:gap-3">
+				<div class="md:py-2 md:px-2">
+					<NuxtLink to="/"
+						class="text-2xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-purple-500 hover:to-indigo-500 transition-all duration-300 tracking-tight">
+						D-Shop </NuxtLink>
+				</div>
+
+				<!-- Quick Commerce Delivery Location Pill -->
+				<ClientOnly>
+					<div class="hidden sm:flex items-center gap-2 bg-card/70 hover:bg-card border border-border/50 rounded-full px-3 py-1 text-xs transition-all shadow-sm group cursor-pointer"
+						@click="locationStore.detectGps()" :title="'Delivering to: ' + locationStore.addressText + ' (Click to update GPS)'">
+						<div class="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-black">
+							<Icon name="mdi:lightning-bolt" class="w-3.5 h-3.5 text-amber-500 animate-pulse" />
+							<span class="text-[11px] tracking-tight">10-15 MIN</span>
+						</div>
+						<div class="h-3 w-px bg-border/60"></div>
+						<div class="flex items-center gap-1 text-text/80 group-hover:text-primary max-w-[160px] truncate text-[11px] font-semibold">
+							<Icon name="mdi:map-marker" class="w-3.5 h-3.5 text-primary flex-shrink-0" />
+							<span class="truncate">{{ locationStore.addressText }}</span>
+						</div>
+						<Icon name="mdi:crosshairs-gps" :class="{ 'animate-spin': locationStore.detectingGps }" class="w-3.5 h-3.5 text-text/40 group-hover:text-primary transition-colors" />
+					</div>
+					<template #fallback>
+						<div class="hidden sm:flex items-center gap-2 bg-card/70 border border-border/50 rounded-full px-3 py-1 text-xs opacity-60">
+							<div class="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-black">
+								<Icon name="mdi:lightning-bolt" class="w-3.5 h-3.5 text-amber-500" />
+								<span class="text-[11px] tracking-tight">10-15 MIN</span>
+							</div>
+							<div class="h-3 w-px bg-border/60"></div>
+							<div class="w-20 h-3 bg-secondary/50 rounded animate-pulse"></div>
+						</div>
+					</template>
+				</ClientOnly>
 			</div>
 
 			<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 cursor-pointer md:hidden block text-text" fill="none"
@@ -128,10 +157,12 @@ import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useThemeStore } from '~/stores/themeStore'
 import { useCartStore } from '~/stores/cartStore'
+import { useLocationStore } from '~/stores/locationStore'
 
 const themeStore = useThemeStore()
 const authStore = useAuthStore()
 const cartStore = useCartStore()
+const locationStore = useLocationStore()
 
 const themeIcon = computed(() => {
 	switch (themeStore.currentTheme) {
@@ -184,6 +215,7 @@ const handleClickOutside = (event) => {
 onMounted(() => {
 	if (import.meta.client) {
 		document.addEventListener('click', handleClickOutside)
+		locationStore.initLocation()
 	}
 	// Fetch Cart
 	if (!authStore.role || authStore.role?.toUpperCase() === 'USER') {

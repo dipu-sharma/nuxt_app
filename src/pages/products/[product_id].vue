@@ -51,11 +51,19 @@
 							v-if="mainImage"
 							:src="mainImage"
 							:alt="product.name || 'Product image'"
+							decoding="async"
 							class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
 						/>
 						<div v-else class="w-full h-full flex flex-col items-center justify-center bg-gray-50/50">
 							<Icon name="mdi:image-outline" class="w-24 h-24 text-gray-300 mb-4" />
 							<span class="text-sm font-medium text-gray-400">No Image Available</span>
+						</div>
+						<div
+							v-if="inCart"
+							class="absolute top-6 left-6 z-20 flex items-center gap-1.5 bg-emerald-600/90 backdrop-blur-md text-white px-4 py-2 rounded-full font-bold text-xs tracking-wider uppercase shadow-lg shadow-emerald-500/30 border border-white/20"
+						>
+							<Icon name="mdi:cart-check" class="w-4 h-4 text-emerald-200" />
+							<span>Product In Cart</span>
 						</div>
 						<div
 							v-if="!product.in_stock"
@@ -74,7 +82,7 @@
 							class="relative flex-shrink-0 w-24 h-24 rounded-2xl overflow-hidden border-2 transition-all duration-300 bg-secondary"
 							:class="selectedImageIndex === index ? 'border-primary ring-4 ring-primary/20 scale-105' : 'border-border/50 hover:border-primary/50 opacity-70 hover:opacity-100'"
 						>
-							<img :src="img.url || img.image_url || img" :alt="`${product.name} view ${Number(index) + 1}`" class="w-full h-full object-cover" />
+							<img :src="getImageUrl(typeof img === 'string' ? img : (img.url || img.image_url || img.file_url || img))" :alt="`${product.name} view ${Number(index) + 1}`" loading="lazy" decoding="async" class="w-full h-full object-cover" />
 						</button>
 					</div>
 				</div>
@@ -117,13 +125,14 @@
 
 					<!-- Actions -->
 					<div class="flex flex-col sm:flex-row gap-5 pt-4">
-						<button v-if="cartStore.isInCart(product?.product_id)"
+						<button v-if="inCart"
 							@click="router.push('/user/cart')"
-							class="relative flex-1 group overflow-hidden rounded-[2rem] font-bold text-lg text-primary bg-primary/20 border-2 border-primary/40 shadow-xl transition-all hover:-translate-y-1 hover:shadow-2xl h-16"
+							class="relative flex-1 group overflow-hidden rounded-[2rem] font-bold text-lg text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 border-2 border-emerald-500/40 shadow-xl transition-all hover:-translate-y-1 hover:shadow-2xl h-16 flex items-center justify-center gap-3"
+							title="Click to view cart"
 						>
 							<div class="relative flex items-center justify-center gap-3 h-full">
-								<Icon name="mdi:cart-check" class="w-6 h-6" />
-								In Cart (Go to Cart)
+								<Icon name="mdi:cart-check" class="w-6 h-6 text-emerald-500" />
+								<span>Product In Cart</span>
 							</div>
 						</button>
 						<button v-else
@@ -209,15 +218,17 @@
 						<div>
 							<div class="aspect-square w-full bg-secondary/50 rounded-2xl overflow-hidden mb-4 relative flex items-center justify-center border border-border/50">
 								<img
-									v-if="rel.image || rel.image_url"
-									:src="rel.image || rel.image_url"
-									:alt="rel.name"
+									v-if="rel.image || rel.image_url || (rel.images && rel.images.length)"
+									:src="getImageUrl(rel.image || rel.image_url || (rel.images && (rel.images[0]?.url || rel.images[0]?.file_url || rel.images[0])))"
+									:alt="rel.name || rel.product_name || 'Product'"
+									loading="lazy"
+									decoding="async"
 									class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
 								/>
 								<Icon v-else name="mdi:package-variant-closed" class="w-16 h-16 text-text opacity-25" />
 							</div>
 							<h4 class="font-bold text-lg text-text group-hover:text-primary transition-colors line-clamp-1 leading-snug">
-								{{ rel.name }}
+								{{ rel.name || rel.product_name }}
 							</h4>
 						</div>
 						<div class="flex items-center justify-between mt-4 pt-4 border-t border-border/40">
@@ -236,56 +247,84 @@
 </template>
 
 <script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
 import { useCart } from '~/composables/useCart'
 import { useProducts } from '~/composables/useProducts'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cartStore'
+import { useImageUrl } from '~/composables/useImageUrl'
 
 const route = useRoute()
 const router = useRouter()
+const { getImageUrl } = useImageUrl()
 
-const productId = route.params.product_id as string
-
-const product = ref<any>(null)
-const loading = ref(true)
-const error = ref<any>(null)
-const addingToCart = ref(false)
-const isFavorite = ref(false)
-const selectedImageIndex = ref(0)
+const productId = computed(() => (route.params.product_id as string) || '')
 
 const { addToCart } = useCart()
 const { fetchProductDetails } = useProducts()
 const authStore = useAuthStore()
 const cartStore = useCartStore()
+const addingToCart = ref(false)
+const isFavorite = ref(false)
+const selectedImageIndex = ref(0)
+
+const inCart = computed(() => {
+	const currentId = productId.value || product.value?.product_id || product.value?.id
+	return (
+		cartStore.isInCart(currentId) ||
+		cartStore.isInCart(product.value?.product_id) ||
+		cartStore.isInCart(product.value?.id) ||
+		cartStore.isInCart(productId.value)
+	)
+})
+
+onMounted(async () => {
+	if (!authStore.token && import.meta.client) {
+		authStore.checkAuth()
+	}
+	if (authStore.isAuthenticated || authStore.token) {
+		await cartStore.fetchCart(true)
+	}
+})
+
+watch(
+	() => authStore.isAuthenticated,
+	(val) => {
+		if (val) {
+			cartStore.fetchCart(true)
+		}
+	}
+)
+
+const { data: productResponse, pending: loading, error: fetchError, refresh: fetchProduct } = await useAsyncData(
+	`product-${productId.value}`,
+	() => fetchProductDetails(productId.value),
+	{ watch: [productId] }
+)
+
+const product = computed(() => {
+	const res = productResponse.value as any
+	return res?.data || res || null
+})
+
+const error = computed(() => {
+	if (fetchError.value) {
+		const err = fetchError.value as any
+		return err.statusCode === 404 || err.status === 404 ? 'Product not found' : 'Failed to load product details'
+	}
+	return null
+})
 
 const mainImage = computed(() => {
 	if (!product.value?.images?.length) return null
-	return product.value.images[selectedImageIndex.value]
+	const img = product.value.images[selectedImageIndex.value]
+	const url = typeof img === 'string' ? img : (img?.url || img?.image_url || img?.file_url)
+	return getImageUrl(url)
 })
 
-const fetchProduct = async () => {
-	loading.value = true
-	error.value = null
-
-	try {
-		const response: any = await fetchProductDetails(productId)
-		product.value = response.data || response
-	} catch (err: any) {
-		console.error('Failed to load product:', err)
-		error.value = err.status === 404 ? 'Product not found' : 'Failed to load product details'
-	} finally {
-		loading.value = false
-	}
-}
-
-watch(
-	() => route.params.product_id,
-	(newId, oldId) => {
-		if (newId === oldId) return
-		fetchProduct()
-	},
-	{ immediate: true },
-)
+watch(productId, () => {
+	selectedImageIndex.value = 0
+})
 
 useSeoMeta({
 	title: computed(() => product.value ? `${product.value.product_name || product.value.name} | D-Shop` : 'Product Details | D-Shop'),

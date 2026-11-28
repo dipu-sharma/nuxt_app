@@ -1,47 +1,30 @@
 <template>
 	<div class="flex justify-center items-center">
 		<div
-			class="glass-card-light flex flex-col lg:flex-row w-full overflow-hidden shadow-xl border border-slate-200 animate-fade-in bg-white/70 backdrop-blur-xl rounded-3xl">
-			<!-- Left Side: Illustration & Branding -->
-			<div
-				class="hidden lg:flex lg:w-1/2 bg-slate-50 relative overflow-hidden flex-col justify-center items-center p-16 border-r border-slate-100">
-				<!-- Decorative Elements -->
-				<div class="absolute top-1/4 -left-20 w-64 h-64 bg-blue-500/5 rounded-full blur-[100px]"></div>
-				<div class="absolute bottom-1/4 -right-20 w-64 h-64 bg-indigo-500/5 rounded-full blur-[100px]"></div>
-
-				<div class="relative z-10 text-center animate-float">
-					<img src="https://storage.googleapis.com/devitary-image-host.appspot.com/15848031292911696601-undraw_designer_life_w96d.svg"
-						alt="Register illustration" class="max-w-md drop-shadow-xl scale-x-[-1]" />
-					<div class="mt-12 space-y-4">
-						<h2 class="text-3xl font-bold text-slate-900">Join Our Community</h2>
-						<p class="text-slate-500 max-w-sm mx-auto">
-							Create an account today and unlock the full potential of our management platform.
-						</p>
-					</div>
-				</div>
-
-				<div class="absolute bottom-12 left-0 right-0 flex justify-center gap-4 px-8">
-					<div
-						class="bg-white/80 backdrop-blur py-2 px-4 rounded-full text-xs text-slate-600 border border-slate-200 shadow-sm">
-						✨ Smart Workflow</div>
-					<div
-						class="bg-white/80 backdrop-blur py-2 px-4 rounded-full text-xs text-slate-600 border border-slate-200 shadow-sm">
-						☁️ Cloud Sync</div>
-				</div>
-			</div>
-
-			<!-- Right Side: Form -->
+			class="glass-card-light flex flex-col lg:flex-row w-full overflow-hidden shadow-xl border border-slate-200 bg-white/70 backdrop-blur-xl rounded-3xl">
+			<!-- Left Side: Form -->
 			<div class="w-full lg:w-1/2 p-8 sm:p-12 lg:p-16 flex flex-col justify-center">
-				<div class="animate-slide-down">
-					<h1 class="text-3xl xl:text-4xl font-extrabold text-slate-900 text-center lg:text-left">Create
-						Account</h1>
+				<div>
+					<!-- Logo -->
+					<div class="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-200 mx-auto lg:mx-0 mb-8">
+						<svg
+							class="w-10 h-10 text-white"
+							viewBox="0 0 24 24"
+							fill="none"
+							xmlns="http://www.w3.org/2000/svg"
+						>
+							<path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+							<path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+							<path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+						</svg>
+					</div>
+					<h1 class="text-3xl xl:text-4xl font-extrabold text-slate-900 text-center lg:text-left">Create Account</h1>
 					<p class="text-slate-500 text-center lg:text-left mt-2">Get started with your free account</p>
 				</div>
 
 				<div class="w-full mt-10">
 					<!-- Form -->
-					<form class="space-y-4 animate-slide-up" style="animation-delay: 0.1s;"
-						@submit.prevent="handleRegister">
+					<form class="space-y-4" @submit.prevent="handleRegister">
 						<div class="relative group">
 							<div
 								class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600 transition-colors">
@@ -132,6 +115,33 @@
 					</form>
 				</div>
 			</div>
+
+			<!-- Right Side: Illustration & Branding -->
+			<div
+				class="hidden lg:flex lg:w-1/2 bg-slate-50 relative overflow-hidden flex-col justify-center items-center p-16 border-l border-slate-100">
+				<!-- Decorative Elements -->
+				<div class="absolute top-1/4 -right-20 w-64 h-64 bg-blue-500/5 rounded-full blur-[100px]"></div>
+				<div class="absolute bottom-1/4 -left-20 w-64 h-64 bg-indigo-500/5 rounded-full blur-[100px]"></div>
+
+				<div class="relative z-10 text-center animate-float">
+					<LazyIllustrationsRegisterIllustration />
+					<div class="mt-12 space-y-4">
+						<h2 class="text-3xl font-bold text-slate-900">Join Our Community</h2>
+						<p class="text-slate-500 max-w-sm mx-auto">
+							Create an account today and unlock the full potential of our management platform.
+						</p>
+					</div>
+				</div>
+
+				<div class="absolute bottom-12 left-0 right-0 flex justify-center gap-4 px-8">
+					<div
+						class="bg-white/80 backdrop-blur py-2 px-4 rounded-full text-xs text-slate-600 border border-slate-200 shadow-sm">
+						✨ Smart Workflow</div>
+					<div
+						class="bg-white/80 backdrop-blur py-2 px-4 rounded-full text-xs text-slate-600 border border-slate-200 shadow-sm">
+						☁️ Cloud Sync</div>
+				</div>
+			</div>
 		</div>
 	</div>
 </template>
@@ -207,60 +217,11 @@ const handleRegister = async () => {
 </script>
 
 <style scoped>
-.animate-fade-in {
-	animation: fadeIn 0.8s ease-out forwards;
-}
-
-.animate-slide-up {
-	opacity: 0;
-	animation: slideUp 0.8s ease-out forwards;
-}
-
-.animate-slide-down {
-	opacity: 0;
-	animation: slideDown 0.8s ease-out forwards;
-}
-
 .animate-float {
 	animation: float 6s ease-in-out infinite;
 }
 
-@keyframes fadeIn {
-	from {
-		opacity: 0;
-	}
-
-	to {
-		opacity: 1;
-	}
-}
-
-@keyframes slideUp {
-	from {
-		opacity: 0;
-		transform: translateY(30px);
-	}
-
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
-}
-
-@keyframes slideDown {
-	from {
-		opacity: 0;
-		transform: translateY(-30px);
-	}
-
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
-}
-
 @keyframes float {
-
 	0%,
 	100% {
 		transform: translateY(0px);

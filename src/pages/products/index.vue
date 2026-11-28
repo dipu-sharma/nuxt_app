@@ -37,6 +37,35 @@
           <div class="relative z-10 flex items-center justify-center">SEARCH</div>
         </button>
       </div>
+
+      <!-- Hyperlocal 3km Quick Commerce Location Bar -->
+      <div class="w-full mx-auto mt-4 pt-3 border-t border-border/40 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="inline-flex items-center gap-1 font-black text-emerald-600 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/30">
+            <Icon name="mdi:lightning-bolt" class="w-3.5 h-3.5 text-amber-500 animate-pulse" />
+            10–15 MIN SUPERFAST DELIVERY
+          </span>
+          <span class="text-text opacity-70">Location:</span>
+          <span class="font-bold text-text flex items-center gap-1">
+            <Icon name="mdi:map-marker" class="w-4 h-4 text-emerald-500" />
+            {{ locationStore.addressText }}
+          </span>
+          <button @click="locationStore.detectGps()" :disabled="locationStore.detectingGps" class="ml-1 px-2.5 py-0.5 rounded-full bg-secondary hover:bg-secondary/80 text-[11px] font-semibold text-text flex items-center gap-1 transition-all">
+            <Icon name="mdi:crosshairs-gps" :class="{ 'animate-spin': locationStore.detectingGps }" class="w-3 h-3 text-emerald-500" />
+            <span>{{ locationStore.detectingGps ? 'Detecting...' : 'Detect GPS' }}</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <label class="flex items-center gap-2 cursor-pointer select-none font-bold text-text bg-card/80 px-3 py-1.5 rounded-full border border-border hover:border-emerald-500/40 transition-colors">
+            <input type="checkbox" v-model="locationStore.isHyperlocalOnly" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+            <span class="text-xs flex items-center gap-1">
+              <span v-if="locationStore.isHyperlocalOnly" class="text-emerald-600 font-extrabold">⚡ Only products within 3km</span>
+              <span v-else class="text-text/70">Showing all catalog products</span>
+            </span>
+          </label>
+        </div>
+      </div>
     </div>
 
     <div class="relative z-10 w-full mx-auto px-4 sm:px-8 xl:px-12 py-8 mt-15">
@@ -162,7 +191,7 @@
 
             <!-- Products Catalog Component -->
             <div v-else>
-              <Product :products="products" />
+              <LazyProduct :products="products" />
 
               <!-- Load More button -->
               <div v-if="hasMore" class="mt-16 text-center">
@@ -206,6 +235,15 @@ const categories = ref([])
 const cursor = ref(null)
 const hasMore = ref(false)
 const isLoadMoreLoading = ref(false)
+
+// Hyperlocal 3km Quick Commerce state
+import { useLocationStore } from '~/stores/locationStore'
+const locationStore = useLocationStore()
+
+// Watch location changes or 3km toggle changes to dynamically refresh products
+watch([() => locationStore.lat, () => locationStore.lng, () => locationStore.isHyperlocalOnly], () => {
+  doSearch()
+})
 
 const displaySearchTerm = computed(() => {
   if (query.value) return query.value
@@ -259,40 +297,34 @@ const doSearch = async () => {
   cursor.value = null
   hasMore.value = false
   try {
-    if (!query.value && !selectedCategory.value && amount_range.value[0] === 10 && amount_range.value[1] === 100000) {
-      const { searchProducts } = useSearch()
-      try {
-        const res = await searchProducts({ limit: 10, sort_by: 'relevance' })
-        products.value = extractArray(res)
-        cursor.value = res?.next_cursor || res?.data?.next_cursor || null
-        hasMore.value = !!(res?.has_more || res?.data?.has_more)
-      } catch {
-        products.value = []
-      }
-      return
+    const params = {
+      limit: 10,
+      sort_by: 'relevance',
+      lat: locationStore.lat,
+      lng: locationStore.lng,
+      radius_km: 3.0,
+      only_hyperlocal: locationStore.isHyperlocalOnly,
     }
 
-    const params = { limit: 10 }
     if (amount_range.value[0] > 10) params.min_price = amount_range.value[0]
     if (amount_range.value[1] < 100000) params.max_price = amount_range.value[1]
 
-    try {
-      const { searchProducts } = useSearch()
-      if (query.value) {
-        params.search = query.value
-        params.q = query.value
-        params.query = query.value
-      }
-      if (selectedCategory.value) params.category_id = selectedCategory.value
-      params.sort_by = 'relevance'
-      let res = await searchProducts(params)
-
-      products.value = extractArray(res)
-      cursor.value = res?.next_cursor || res?.data?.next_cursor || null
-      hasMore.value = !!(res?.has_more || res?.data?.has_more)
-    } catch {
-      products.value = []
+    if (query.value) {
+      params.search = query.value
+      params.q = query.value
+      params.query = query.value
     }
+    if (selectedCategory.value) params.category_id = selectedCategory.value
+
+    const { searchProducts } = useSearch()
+    const res = await searchProducts(params)
+
+    products.value = extractArray(res)
+    cursor.value = res?.next_cursor || res?.data?.next_cursor || null
+    hasMore.value = !!(res?.has_more || res?.data?.has_more)
+  } catch (err) {
+    console.error('Failed to search products:', err)
+    products.value = []
   } finally {
     loading.value = false
   }
@@ -304,7 +336,11 @@ const loadMore = async () => {
   try {
     const params = {
       limit: 10,
-      cursor: cursor.value
+      cursor: cursor.value,
+      lat: locationStore.lat,
+      lng: locationStore.lng,
+      radius_km: 3.0,
+      only_hyperlocal: locationStore.isHyperlocalOnly,
     }
     if (amount_range.value[0] > 10) params.min_price = amount_range.value[0]
     if (amount_range.value[1] < 100000) params.max_price = amount_range.value[1]
@@ -377,7 +413,7 @@ const { data: initialSearchData } = await useAsyncData('initial-search-data', as
   const [trendRes, catRes, popRes] = await Promise.allSettled([
     getTrending(),
     getPublicCategories(),
-    searchProducts({ limit: 10, sort_by: 'relevance' })
+    searchProducts({ limit: 10, sort_by: 'relevance', lat: 19.0596, lng: 72.8295, radius_km: 3.0 })
   ])
 
   const trend = trendRes.status === 'fulfilled'
@@ -402,12 +438,9 @@ products.value = extractArray(initialSearchData.value?.pop)
 cursor.value = initialSearchData.value?.pop?.next_cursor || initialSearchData.value?.pop?.data?.next_cursor || null
 hasMore.value = !!(initialSearchData.value?.pop?.has_more || initialSearchData.value?.pop?.data?.has_more)
 
-onMounted(() => {
-  if (query.value) {
-    doSearch()
-  } else if (products.value.length === 0) {
-    doSearch() // Fetch popular items on the client if SSR failed
-  }
+onMounted(async () => {
+  await locationStore.initLocation()
+  doSearch()
 })
 </script>
 

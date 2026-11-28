@@ -1,5 +1,5 @@
 <template>
-  <div style="background-color: rgb(var(--color-background)); min-height: 100vh" class="relative overflow-hidden transition-colors duration-500">
+  <div style="background-color: rgb(var(--color-background)); min-height: 100vh" class="relative overflow-hidden">
     <!-- Global Ambient Gradient Background -->
     <div class="fixed inset-0 pointer-events-none z-0">
       <div class="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-accent/5 opacity-80 mix-blend-normal"></div>

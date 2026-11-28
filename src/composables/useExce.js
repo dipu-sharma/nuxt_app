@@ -1,4 +1,3 @@
-import writeXlsxFile from 'write-excel-file'
 import * as XLSX from 'xlsx'
 
 export const useExcel = () => {
@@ -60,6 +59,7 @@ export const useExcel = () => {
 		}
 
 		try {
+			const { default: writeXlsxFile } = await import('write-excel-file')
 			if (!no_download) {
 				await writeXlsxFile(excelConfig, {
 					fileName: file_name,

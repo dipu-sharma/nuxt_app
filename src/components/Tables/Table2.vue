@@ -12,7 +12,6 @@
 			/>
 		</div>
 
-		<!-- Data Table -->
 		<v-data-table
 			item-key="index"
 			:headers="headers"
@@ -26,13 +25,17 @@
 			v-model:search="search"
 			:header-props="{ class: 'bg-teal-400' }"
 		>
+			<template v-for="(_, slot) in $slots" #[slot]="scope">
+				<slot :name="slot" v-bind="scope" />
+			</template>
+
 			<!-- Custom Header for Stock -->
-			<template v-slot:header.stock>
+			<template v-if="!$slots['header.stock']" v-slot:header.stock>
 				<div class="text-end">Stock</div>
 			</template>
 
 			<!-- Custom Item Template for Image -->
-			<template v-slot:item.image="{ item }">
+			<template v-if="!$slots['item.image']" v-slot:item.image="{ item }">
 				<v-card class="my-2" elevation="2" rounded>
 					<v-img
 						:src="`https://cdn.vuetifyjs.com/docs/images/graphics/gpus/${item.image}`"
@@ -43,7 +46,7 @@
 			</template>
 
 			<!-- Custom Item Template for Actions -->
-			<template v-slot:item.actions="{ item }">
+			<template v-if="!$slots['item.actions']" v-slot:item.actions="{ item }">
 				<div class="flex justify-between gap-2">
 					<v-btn
 						icon

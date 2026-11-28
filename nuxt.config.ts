@@ -12,6 +12,11 @@ export default defineNuxtConfig({
   ssr: true,
   compatibilityDate: '2025-01-01',
 
+  app: {
+    pageTransition: false,
+    layoutTransition: false,
+  },
+
   routeRules: {
     '/user/orders': { redirect: '/user?tab=orders' },
   },
@@ -38,6 +43,13 @@ export default defineNuxtConfig({
     '@vite-pwa/nuxt',
   ],
 
+  icon: {
+    mode: 'svg',
+    serverBundle: {
+      collections: ['mdi', 'ri'],
+    },
+  },
+
   // === PWA Configuration ===
   pwa: {
     registerType: 'autoUpdate',
@@ -62,6 +74,17 @@ export default defineNuxtConfig({
           type: 'image/svg+xml',
           purpose: 'any maskable',
         },
+        {
+          src: '/pwa-192x192.png',
+          sizes: '192x192',
+          type: 'image/png',
+        },
+        {
+          src: '/pwa-512x512.png',
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'any maskable',
+        },
       ],
     },
     workbox: {
@@ -77,7 +100,6 @@ export default defineNuxtConfig({
     devOptions: {
       enabled: true,
       suppressWarnings: true,
-      navigateFallbackAllowlist: [/^\/$/],
       type: 'module',
     },
   },
@@ -262,6 +284,24 @@ export default defineNuxtConfig({
     ssr: {
       noExternal: ['vuetify'],
     },
+    build: {
+      chunkSizeWarningLimit: 1000,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules/chart.js') || id.includes('node_modules/chartjs-plugin-datalabels')) {
+              return 'vendor-chartjs';
+            }
+            if (id.includes('node_modules/xlsx') || id.includes('node_modules/write-excel-file')) {
+              return 'vendor-excel';
+            }
+            if (id.includes('node_modules/jspdf') || id.includes('node_modules/interactjs')) {
+              return 'vendor-pdf';
+            }
+          },
+        },
+      },
+    },
   },
 
   // === Nitro / Server Settings ===
@@ -275,11 +315,14 @@ export default defineNuxtConfig({
     // NOTE: no hardcoded fallback — the secret MUST come from the environment.
     NUXT_SECRET_KEY: process.env.NUXT_SECRET_KEY || '',
     CAPTCHA_SECRET_KEY: process.env.CAPTCHA_SECRET_KEY || '',
+    serverApiUrl: process.env.NUXT_SERVER_API_URL || 'http://app:8000',
+    API_BASE_URL: process.env.NUXT_SERVER_API_URL || 'http://app:8000',
 
     // Public keys — exposed to client-side (accessible via useRuntimeConfig().public)
     public: {
       // API_BASE_URL MUST be defined in the .env file for each environment.
       API_BASE_URL: process.env.API_BASE_URL || 'http://localhost:8001',
+      NUXT_API_URL: process.env.NUXT_API_URL || 'http://localhost:8001',
       APP_URL: process.env.APP_URL || 'http://localhost:5000',
 
       // Google OAuth (SSO)

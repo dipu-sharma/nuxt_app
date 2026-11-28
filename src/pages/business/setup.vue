@@ -271,11 +271,11 @@ const fetchProfile = async () => {
 		const data = res?.data || res
 		if (data && data.business_id) {
 			bizProfile.value = data
-			authStore.businessStatus = data.status || 'PENDING'
+			authStore.setBusinessStatus(data.status || 'PENDING')
 		}
 	} catch (e) {
 		// Expect 404/failure if no profile exists
-		authStore.businessStatus = 'NOT_SET'
+		authStore.setBusinessStatus('NOT_SET')
 	}
 }
 
@@ -321,7 +321,7 @@ const handleSubmit = async () => {
 
 		await setupBusiness(payload)
 		toast.success('Setup request submitted! Waiting for Admin approval.')
-		authStore.businessStatus = 'PENDING'
+		authStore.setBusinessStatus('PENDING')
 		await fetchProfile()
 	} catch (e) {
 		console.error(e)

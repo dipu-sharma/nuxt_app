@@ -29,6 +29,12 @@ const ROLE_COOKIE_OPTIONS = {
 	path: '/',
 }
 
+const BIZ_STATUS_COOKIE_OPTIONS = {
+	maxAge: 60 * 60 * 24,
+	sameSite: 'lax' as const,
+	path: '/',
+}
+
 export const useAuthStore = defineStore('auth', {
 	state: (): AuthState => ({
 		token: null,
@@ -73,22 +79,51 @@ export const useAuthStore = defineStore('auth', {
 			tokenCookie.value = null
 			const roleCookie = useCookie('role', ROLE_COOKIE_OPTIONS)
 			roleCookie.value = null
+			const bizStatusCookie = useCookie('business_status', BIZ_STATUS_COOKIE_OPTIONS)
+			bizStatusCookie.value = null
 
 			if (import.meta.client) {
 				localStorage.removeItem('user')
+				localStorage.removeItem('user_hyperlocal_location')
+				document.cookie = 'auth_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0'
+				document.cookie = 'role=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0'
+				document.cookie = 'business_status=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0'
+				localStorage.setItem('auth_logout_sync', String(Date.now()))
 			}
 
 			if (redirect) {
 				navigateTo('/login')
 			}
 		},
+		setBusinessStatus(status: string | null) {
+			this.businessStatus = status
+			const bizStatusCookie = useCookie('business_status', BIZ_STATUS_COOKIE_OPTIONS)
+			bizStatusCookie.value = status
+			if (import.meta.client) {
+				if (status) {
+					document.cookie = `business_status=${encodeURIComponent(status)}; path=/; max-age=86400; SameSite=Lax`
+				} else {
+					document.cookie = 'business_status=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0'
+				}
+			}
+		},
 		async checkAuth() {
 			// Restore state from cookies (SSR-safe; also covers a hard reload on the client).
 			const tokenCookie = useCookie('auth_token', TOKEN_COOKIE_OPTIONS)
 			const roleCookie = useCookie('role', ROLE_COOKIE_OPTIONS)
+			const bizStatusCookie = useCookie('business_status', BIZ_STATUS_COOKIE_OPTIONS)
 
 			this.token = tokenCookie.value || null
+			if (!this.token && import.meta.client) {
+				const match = document.cookie.match(/(?:^|; )auth_token=([^;]*)/)
+				if (match) this.token = decodeURIComponent(match[1])
+			}
 			this.role = roleCookie.value || null
+			if (!this.role && import.meta.client) {
+				const match = document.cookie.match(/(?:^|; )role=([^;]*)/)
+				if (match) this.role = decodeURIComponent(match[1])
+			}
+			this.businessStatus = bizStatusCookie.value || null
 
 			if (import.meta.client) {
 				const savedUser = localStorage.getItem('user')
@@ -164,6 +199,10 @@ export const useAuthStore = defineStore('auth', {
 			this.sessionValidated = false
 			const tokenCookie = useCookie('auth_token', TOKEN_COOKIE_OPTIONS)
 			tokenCookie.value = payload
+			if (import.meta.client) {
+				const secureFlag = import.meta.prod ? '; Secure' : ''
+				document.cookie = `auth_token=${encodeURIComponent(payload)}; path=/; max-age=86400; SameSite=Lax${secureFlag}`
+			}
 		},
 		addUser(payload: any) {
 			this.user = payload
@@ -177,6 +216,13 @@ export const useAuthStore = defineStore('auth', {
 			this.addToken(access_token)
 			if (role) this.addRole(role)
 			if (user) this.addUser(user)
+			if (import.meta.client) {
+				import('~/stores/locationStore').then(({ useLocationStore }) => {
+					const locationStore = useLocationStore()
+					locationStore.isInitialized = false
+					locationStore.initLocation()
+				}).catch(() => {})
+			}
 		},
 	},
 	getters: {

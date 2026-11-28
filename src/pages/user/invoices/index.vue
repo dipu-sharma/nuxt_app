@@ -42,7 +42,7 @@
         </v-data-table>
       </v-card>
 
-      <InvoicePreviewModal
+      <LazyInvoicePreviewModal
         v-model="previewOpen"
         :invoice-id="selectedInvoiceId"
         :templates="invoiceTemplates"

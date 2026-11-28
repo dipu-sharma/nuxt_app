@@ -98,9 +98,28 @@
           </div>
         </div>
         
-        <!-- Live Horizontal Order Tracker -->
-        <div class="mt-8 border-t border-border pt-4 px-2 md:px-8">
-            <OrderTracker :status="order.status.toUpperCase()" />
+        <!-- Live Horizontal Order Tracker & Quick Map Track -->
+        <div class="mt-6 border-t border-border pt-4 px-2 md:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex-1 w-full">
+              <OrderTracker :status="order.status.toUpperCase()" />
+            </div>
+            <div class="flex items-center gap-2.5 flex-shrink-0">
+              <button
+                v-if="['accepted', 'shipped', 'delivered', 'processing', 'completed'].includes(order.status?.toLowerCase())"
+                @click.stop="downloadInvoice(order.order_id || order.id)"
+                :disabled="downloadingOrderId === (order.order_id || order.id)"
+                class="px-4 py-2 rounded-full text-xs font-bold bg-primary/10 text-primary hover:bg-primary hover:text-white border border-primary/20 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+                title="Download GST Tax Invoice (PDF)"
+              >
+                <Icon v-if="downloadingOrderId === (order.order_id || order.id)" name="mdi:loading" class="w-4 h-4 animate-spin" />
+                <Icon v-else name="mdi:file-download-outline" class="w-4 h-4" />
+                <span>{{ downloadingOrderId === (order.order_id || order.id) ? 'Downloading...' : 'Invoice PDF' }}</span>
+              </button>
+              <button @click.stop="openGeoTracking(order.order_id || order.id)" class="px-4 py-2 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500 hover:text-white border border-emerald-500/20 transition-all flex items-center gap-1.5 shadow-sm">
+                <Icon name="mdi:map-marker-radius" class="w-4 h-4 animate-pulse" />
+                <span>Watch Live Map</span>
+              </button>
+            </div>
         </div>
       </div>
 
@@ -110,7 +129,6 @@
           @update:model-value="fetchOrders" />
       </div>
     </div>
-  </div>
 
   <!-- Order Detail Dialog -->
   <v-dialog v-model="detailDialog" max-width="720" transition="dialog-bottom-transition">
@@ -140,6 +158,7 @@
             class="flex gap-6 items-center p-4 rounded-2xl hover:bg-card transition-colors">
             <div class="w-20 h-20 rounded-xl bg-secondary overflow-hidden flex-shrink-0 relative">
               <img v-if="item.image_url" :src="item.image_url" :alt="item.name"
+                loading="lazy" decoding="async"
                 class="w-full h-full object-cover mix-blend-multiply dark:mix-blend-normal" />
               <Icon v-else name="mdi:image-outline" class="w-8 h-8 absolute inset-0 m-auto text-text opacity-30" />
             </div>
@@ -195,10 +214,22 @@
               <span class="font-medium text-text opacity-70">Tracking #:</span>
               <span class="font-bold ml-1">{{ tracking.tracking.tracking_number }}</span>
             </div>
-            <div v-if="tracking.tracking.tracking_url">
-              <span class="font-medium text-text opacity-70">Tracking Link:</span>
-              <a :href="tracking.tracking.tracking_url" target="_blank" class="text-primary hover:underline ml-1">View
-                Details</a>
+            <div v-if="tracking.tracking.tracking_url" class="flex items-center gap-2 flex-wrap">
+              <span class="font-medium text-text opacity-70">Live Tracking:</span>
+              <button
+                @click="openGeoTracking(selectedOrder?.order_id || selectedOrder?.id)"
+                class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500 hover:text-white border border-emerald-500/20 transition-all flex items-center gap-1"
+              >
+                <Icon name="mdi:map-marker-radius" class="w-3.5 h-3.5" />
+                <span>Open Live Map</span>
+              </button>
+              <NuxtLink
+                :to="`/orders/${selectedOrder?.order_id || selectedOrder?.id}/track`"
+                class="text-xs text-primary hover:underline font-semibold ml-1 flex items-center gap-0.5"
+              >
+                <span>Full Page</span>
+                <Icon name="mdi:arrow-right" class="w-3.5 h-3.5" />
+              </NuxtLink>
             </div>
             <div v-if="tracking.tracking.shipped_at">
               <span class="font-medium text-text opacity-70">Shipped At:</span>
@@ -221,6 +252,38 @@
           </div>
         </div>
 
+        <!-- Invoice & Billing Block -->
+        <div v-if="['accepted', 'shipped', 'delivered', 'processing', 'completed'].includes(selectedOrder?.status?.toLowerCase())" class="bg-primary/5 rounded-3xl p-6 border border-primary/20 mb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xl flex-shrink-0">
+              📄
+            </div>
+            <div>
+              <p class="font-bold text-text text-base">Tax Invoice Ready</p>
+              <p class="text-xs text-text opacity-70">GST-compliant invoice generated automatically with full item breakdown.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5 w-full sm:w-auto">
+            <a
+              :href="getInvoicePreviewUrl(selectedOrder?.order_id || selectedOrder?.id)"
+              target="_blank"
+              class="px-4 py-2.5 rounded-full text-xs font-bold bg-secondary hover:bg-secondary/80 text-text border border-border transition-all flex items-center gap-1.5 flex-1 sm:flex-none justify-center"
+            >
+              <Icon name="mdi:eye-outline" class="w-4 h-4" />
+              <span>Preview HTML</span>
+            </a>
+            <button
+              @click.stop="downloadInvoice(selectedOrder?.order_id || selectedOrder?.id)"
+              :disabled="downloadingOrderId === (selectedOrder?.order_id || selectedOrder?.id)"
+              class="px-5 py-2.5 rounded-full text-xs font-bold bg-primary text-white hover:bg-primary/90 transition-all flex items-center gap-1.5 shadow-md flex-1 sm:flex-none justify-center disabled:opacity-50"
+            >
+              <Icon v-if="downloadingOrderId === (selectedOrder?.order_id || selectedOrder?.id)" name="mdi:loading" class="w-4 h-4 animate-spin" />
+              <Icon v-else name="mdi:download" class="w-4 h-4" />
+              <span>{{ downloadingOrderId === (selectedOrder?.order_id || selectedOrder?.id) ? 'Downloading...' : 'Download PDF' }}</span>
+            </button>
+          </div>
+        </div>
+
         <!-- Actions -->
         <div class="flex flex-col sm:flex-row gap-4 pt-4 border-t border-border">
           <v-btn variant="text" size="x-large"
@@ -228,27 +291,70 @@
             @click="detailDialog = false">
             Close
           </v-btn>
+          <button
+            v-if="['accepted', 'shipped', 'delivered', 'processing', 'completed'].includes(selectedOrder?.status?.toLowerCase())"
+            @click.stop="downloadInvoice(selectedOrder?.order_id || selectedOrder?.id)"
+            :disabled="downloadingOrderId === (selectedOrder?.order_id || selectedOrder?.id)"
+            class="flex-1 inline-flex items-center justify-center px-6 py-3 rounded-full text-sm font-bold bg-primary/10 text-primary hover:bg-primary hover:text-white border border-primary/20 transition-all gap-2 disabled:opacity-50"
+          >
+            <Icon v-if="downloadingOrderId === (selectedOrder?.order_id || selectedOrder?.id)" name="mdi:loading" class="w-5 h-5 animate-spin" />
+            <Icon v-else name="mdi:file-download-outline" class="w-5 h-5" />
+            <span>{{ downloadingOrderId === (selectedOrder?.order_id || selectedOrder?.id) ? 'Downloading...' : 'Download Invoice' }}</span>
+          </button>
           <v-btn v-if="['pending', 'processing'].includes(selectedOrder.status?.toLowerCase())" color="error"
             variant="tonal" rounded="pill" size="x-large" class="flex-1 text-none tracking-widest font-medium"
             :loading="cancelling" @click="cancelOrder(selectedOrder.order_id)">
             Cancel Order
           </v-btn>
           <v-btn color="primary" variant="flat" rounded="pill" size="x-large"
-            class="flex-1 text-none tracking-widest font-medium text-white" :loading="loadingTracking"
-            @click="loadTracking(selectedOrder.id)">
-            Track Package
+            class="flex-1 text-none tracking-widest font-medium text-white"
+            @click="openGeoTracking(selectedOrder.order_id || selectedOrder.id)">
+            <Icon name="mdi:map-marker-radius" class="w-5 h-5 mr-1" />
+            Watch Live Map
           </v-btn>
         </div>
       </div>
     </v-card>
   </v-dialog>
+
+  <!-- Geographical Live Map Tracking Modal -->
+  <GeoTrackingModal v-model="geoTrackingDialog" :order-id="geoTrackingOrderId" />
+  </div>
 </template>
 
 <script setup>
 import { toast } from 'vue3-toastify'
 import dayjs from 'dayjs'
 import { useDebounceFn } from '@vueuse/core'
-import OrderTracker from '~/components/OrderTracker.vue'
+import { defineAsyncComponent, ref, watch, onMounted } from 'vue'
+import { useInvoices } from '~/composables/useInvoices'
+
+const OrderTracker = defineAsyncComponent(() => import('~/components/OrderTracker.vue'))
+const GeoTrackingModal = defineAsyncComponent(() => import('~/components/GeoTrackingModal.vue'))
+
+const { downloadOrderInvoicePDF, getInvoicePreviewUrl } = useInvoices()
+const downloadingOrderId = ref(null)
+
+const downloadInvoice = async (orderId) => {
+  if (!orderId || downloadingOrderId.value) return
+  downloadingOrderId.value = orderId
+  try {
+    await downloadOrderInvoicePDF(orderId)
+    toast.success('Invoice downloaded successfully')
+  } catch (err) {
+    console.error('Invoice download error:', err)
+    toast.error('Failed to download invoice. Please try again.')
+  } finally {
+    downloadingOrderId.value = null
+  }
+}
+
+const geoTrackingDialog = ref(false)
+const geoTrackingOrderId = ref('')
+const openGeoTracking = (orderId) => {
+  geoTrackingOrderId.value = String(orderId)
+  geoTrackingDialog.value = true
+}
 
 const loading = ref(false)
 const orders = ref([])

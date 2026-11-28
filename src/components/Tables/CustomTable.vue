@@ -29,6 +29,7 @@
 												:src="item[field]"
 												alt=""
 												loading="lazy"
+												decoding="async"
 											/>
 											<div
 												class="absolute inset-0 rounded-full shadow-inner"

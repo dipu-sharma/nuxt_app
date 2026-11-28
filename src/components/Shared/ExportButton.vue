@@ -14,7 +14,6 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useThemeIntegration } from '@/composables/useThemeIntegration'
-import * as XLSX from 'xlsx'
 
 const props = defineProps({
 	data: {
@@ -151,7 +150,8 @@ const prepareData = () => {
 	return props.data
 }
 
-const exportToExcel = () => {
+const exportToExcel = async () => {
+	const XLSX = await import('xlsx')
 	const data = prepareData()
 	const worksheet = XLSX.utils.json_to_sheet(data)
 	const workbook = XLSX.utils.book_new()
@@ -178,7 +178,8 @@ const exportToExcel = () => {
 	XLSX.writeFile(workbook, `${props.filename}.xlsx`)
 }
 
-const exportToCSV = () => {
+const exportToCSV = async () => {
+	const XLSX = await import('xlsx')
 	const data = prepareData()
 	const worksheet = XLSX.utils.json_to_sheet(data)
 	const csv = XLSX.utils.sheet_to_csv(worksheet)

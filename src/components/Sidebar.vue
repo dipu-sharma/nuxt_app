@@ -137,6 +137,11 @@ const allSidebarItems = {
 			icon: 'mdi-cart-outline',
 		},
 		{
+			label: 'Delivery Fleet',
+			path: '/business/riders',
+			icon: 'mdi-moped',
+		},
+		{
 			label: 'Members',
 			path: '/business/members',
 			icon: 'mdi-account-group-outline',
@@ -189,9 +194,19 @@ const allSidebarItems = {
 			icon: 'mdi-cart-outline',
 		},
 		{
+			label: 'Delivery Fleet',
+			path: '/business/riders',
+			icon: 'mdi-moped',
+		},
+		{
 			label: 'Members',
 			path: '/business/members',
 			icon: 'mdi-account-group-outline',
+		},
+		{
+			label: 'Shipping Zones',
+			path: '/business/shipping',
+			icon: 'mdi-truck-fast-outline',
 		},
 		{
 			label: 'Profile',

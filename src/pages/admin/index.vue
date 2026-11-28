@@ -180,7 +180,7 @@
 					<div class="w-full h-[180px] relative flex items-center justify-center my-2 overflow-hidden">
 						<div v-if="loading" class="w-full h-full rounded-xl animate-pulse bg-secondary/30"></div>
 						<template v-else>
-							<GraphBaseChart type="doughnut" :data="subscriptionPlanChartData" :options="doughnutChartOptions" height="180px" />
+							<LazyGraphBaseChart type="doughnut" :data="subscriptionPlanChartData" :options="doughnutChartOptions" height="180px" />
 							<div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
 								<span class="text-3xl font-black tracking-tight" style="color: rgb(var(--color-text))">{{ businessIntelligence.total }}</span>
 								<span class="text-[10px] font-extrabold uppercase tracking-widest text-blue-500 mt-0.5">Accounts</span>
@@ -214,7 +214,7 @@
 					<!-- Bar Chart Container -->
 					<div class="w-full h-[180px] relative flex items-center justify-center my-2 overflow-hidden">
 						<div v-if="loading" class="w-full h-full rounded-xl animate-pulse bg-secondary/30"></div>
-						<GraphBaseChart v-else type="bar" :data="businessTypeChartData" :options="barChartOptions" height="180px" />
+						<LazyGraphBaseChart v-else type="bar" :data="businessTypeChartData" :options="barChartOptions" height="180px" />
 					</div>
 
 					<!-- Summary Footer -->
@@ -239,7 +239,7 @@
 					<div class="w-full h-[180px] relative flex items-center justify-center my-2 overflow-hidden">
 						<div v-if="loading" class="w-full h-full rounded-xl animate-pulse bg-secondary/30"></div>
 						<template v-else>
-							<GraphBaseChart type="doughnut" :data="operationalStatusChartData" :options="doughnutChartOptions" height="180px" />
+							<LazyGraphBaseChart type="doughnut" :data="operationalStatusChartData" :options="doughnutChartOptions" height="180px" />
 							<div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
 								<span class="text-3xl font-black tracking-tight text-emerald-500">{{ businessIntelligence.total > 0 ? (businessIntelligence.statusMap.Active || 1) : 0 }}</span>
 								<span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-500 mt-0.5">Active</span>

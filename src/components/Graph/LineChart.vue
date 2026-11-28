@@ -1,5 +1,7 @@
 <template>
-	<BaseChart type="line" :data="chartData" :options="chartOptions" :is_gradient="true" :height="300" />
+	<div class="line-chart-container">
+		<BaseChart type="line" :data="chartData" :options="chartOptions" :is_gradient="true" :height="300" />
+	</div>
 </template>
 
 <script setup>

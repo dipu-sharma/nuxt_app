@@ -11,6 +11,9 @@ export const useShipping = () => {
     async createShippingZone(payload: any) {
       return await api('/api/shipping/zones', { method: 'POST', body: payload })
     },
+    async updateShippingZone(id: string | number, payload: any) {
+      return await api(`/api/shipping/zones/${id}`, { method: 'PUT', body: payload })
+    },
     async deleteShippingZone(id: string | number) {
       return await api(`/api/shipping/zones/${id}`, { method: 'DELETE' })
     },

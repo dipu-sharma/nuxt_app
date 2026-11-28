@@ -15,12 +15,18 @@
 
       <!-- NEW HERO SECTION -->
       <div class="flex flex-col items-center justify-center text-center py-16 lg:py-24 relative">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-semibold mb-8 animate-fade-in-up">
-          <span class="relative flex h-2 w-2">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-          </span>
-          New Arrivals
+        <div class="flex flex-wrap items-center justify-center gap-3 mb-8 animate-fade-in-up">
+          <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-sm font-extrabold shadow-sm">
+            <Icon name="mdi:lightning-bolt" class="w-4 h-4 text-amber-500 animate-pulse" />
+            10–15 MIN SUPERFAST DELIVERY
+          </div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-semibold">
+            <span class="relative flex h-2 w-2">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+            </span>
+            Hyperlocal Store
+          </div>
         </div>
         
         <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 animate-fade-in-up-delay-1 max-w-4xl">
@@ -43,13 +49,40 @@
       <div class="w-full h-px bg-gradient-to-r from-transparent via-border to-transparent mb-12 opacity-50"></div>
       
       <!-- Catalog Section Header -->
-      <div id="catalog-section" class="mb-8 border-b border-border/50 pb-4 flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <div id="catalog-section" class="mb-6 border-b border-border/50 pb-4 flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
           <h2 class="text-3xl font-bold tracking-tight mb-2">Curated Collection</h2>
           <p class="text-text opacity-70 font-medium tracking-wide text-sm">
             Find exactly what you're looking for with our advanced filters.
           </p>
         </div>
+
+        <!-- Hyperlocal Quick Delivery Location Bar -->
+        <ClientOnly>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2 bg-card/80 border border-border px-3.5 py-1.5 rounded-full text-xs shadow-sm">
+              <span class="inline-flex items-center gap-1 font-black text-emerald-600 dark:text-emerald-400">
+                <Icon name="mdi:lightning-bolt" class="w-4 h-4 text-amber-500 animate-pulse" />
+                10–15 MINS
+              </span>
+              <span class="text-border">|</span>
+              <span class="text-text/70">To:</span>
+              <span class="font-bold text-text max-w-[180px] truncate">{{ locationStore.addressText }}</span>
+              <button @click="locationStore.detectGps()" :disabled="locationStore.detectingGps"
+                class="ml-1 text-[11px] font-semibold text-primary hover:underline flex items-center gap-1">
+                <Icon name="mdi:crosshairs-gps" :class="{ 'animate-spin': locationStore.detectingGps }" class="w-3 h-3" />
+                <span>{{ locationStore.detectingGps ? 'Detecting...' : 'Detect' }}</span>
+              </button>
+            </div>
+
+            <label class="flex items-center gap-2 cursor-pointer select-none font-bold text-text bg-card/80 px-3.5 py-1.5 rounded-full border border-border hover:border-emerald-500/40 transition-colors text-xs">
+              <input type="checkbox" v-model="locationStore.isHyperlocalOnly" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+              <span :class="locationStore.isHyperlocalOnly ? 'text-emerald-600 font-extrabold' : 'text-text/70'">
+                {{ locationStore.isHyperlocalOnly ? '⚡ Under 3km Only' : 'All Products' }}
+              </span>
+            </label>
+          </div>
+        </ClientOnly>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -136,7 +169,7 @@
 
             <!-- Products component -->
             <div v-else>
-              <Product :products="filteredProducts" />
+              <LazyProduct :products="filteredProducts" />
             </div>
             <template #fallback>
               <div class="flex justify-center p-12"><div class="animate-pulse font-bold text-primary">Loading products...</div></div>
@@ -153,6 +186,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useProducts } from '~/composables/useProducts'
 import { useSearch } from '~/composables/useSearch'
+import { useLocationStore } from '~/stores/locationStore'
 import { useDebounceFn } from '@vueuse/core'
 
 definePageMeta({
@@ -168,6 +202,7 @@ useSeoMeta({
   twitterCard: 'summary_large_image',
 })
 
+const locationStore = useLocationStore()
 const { getPublicCategories, searchProducts } = useSearch()
 
 const amount_range = ref([1, 100000])
@@ -175,7 +210,14 @@ const selectedCategory = ref('')
 const searchQuery = ref('')
 
 const fetchParams = computed(() => {
-  const params = { limit: 10, sort_by: 'relevance' }
+  const params = {
+    limit: 12,
+    sort_by: 'relevance',
+    lat: locationStore.lat || 19.0596,
+    lng: locationStore.lng || 72.8295,
+    radius_km: 3.0,
+    only_hyperlocal: locationStore.isHyperlocalOnly !== false,
+  }
   if (selectedCategory.value) params.category_id = selectedCategory.value
   if (searchQuery.value) {
     params.search = searchQuery.value
@@ -185,21 +227,24 @@ const fetchParams = computed(() => {
   return params
 })
 
-const { data: productResponse, refresh } = await useAsyncData('homeProducts', () => {
-  return searchProducts(fetchParams.value).catch(() => ([]))
-})
+const { data: productResponse, refresh } = await useAsyncData(
+  'homeProducts',
+  () => searchProducts(fetchParams.value).catch(() => ([])),
+  { watch: [fetchParams] }
+)
 
 const categoriesData = ref([])
 
 onMounted(async () => {
   try {
+    await locationStore.initLocation()
+  } catch (e) {}
+  try {
     const res = await getPublicCategories()
     categoriesData.value = res?.data || []
   } catch (e) {}
 
-  if (products.value.length === 0) {
-    refresh()
-  }
+  refresh()
 })
 
 // Debounce the refresh function so we don't spam the API on every keystroke
@@ -207,7 +252,7 @@ const debouncedRefresh = useDebounceFn(() => {
   refresh()
 }, 500)
 
-watch([searchQuery, selectedCategory], () => {
+watch([searchQuery, selectedCategory, () => locationStore.lat, () => locationStore.lng, () => locationStore.isHyperlocalOnly], () => {
   debouncedRefresh()
 })
 

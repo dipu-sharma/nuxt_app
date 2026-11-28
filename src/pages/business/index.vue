@@ -1,5 +1,5 @@
 <template>
-	<div class="p-6 md:p-8 min-h-screen transition-colors duration-300" style="background-color: rgb(var(--color-background)); color: rgb(var(--color-text))">
+	<div class="p-6 md:p-8 min-h-screen" style="background-color: rgb(var(--color-background)); color: rgb(var(--color-text))">
 		<!-- Executive Hero Header -->
 		<div class="mb-8 p-6 rounded-3xl shadow-lg border relative overflow-hidden backdrop-blur-xl transition-all duration-300"
 			style="background-color: rgb(var(--color-card) / 0.85); border-color: rgb(var(--color-border))">
@@ -150,7 +150,7 @@
 				</div>
 				<div class="w-full h-[260px] relative my-2 overflow-hidden flex items-center justify-center">
 					<div v-if="loading" class="w-full h-full rounded-2xl animate-pulse bg-secondary/20"></div>
-					<GraphBaseChart v-else type="line" :data="salesLineChartData" :options="lineChartOptions" height="260px" />
+					<LazyGraphBaseChart v-else type="line" :data="salesLineChartData" :options="lineChartOptions" height="260px" />
 				</div>
 			</div>
 
@@ -166,7 +166,7 @@
 				</div>
 				<div class="w-full h-[260px] relative my-2 overflow-hidden flex items-center justify-center">
 					<div v-if="loading" class="w-full h-full rounded-2xl animate-pulse bg-secondary/20"></div>
-					<GraphBaseChart v-else type="bar" :data="categoryBarChartData" :options="barChartOptions" height="260px" />
+					<LazyGraphBaseChart v-else type="bar" :data="categoryBarChartData" :options="barChartOptions" height="260px" />
 				</div>
 			</div>
 		</div>
@@ -187,7 +187,7 @@
 				<div class="w-full h-[200px] relative my-2 overflow-hidden flex items-center justify-center">
 					<div v-if="loading" class="w-full h-full rounded-2xl animate-pulse bg-secondary/20"></div>
 					<template v-else>
-						<GraphBaseChart type="doughnut" :data="orderStatusChartData" :options="doughnutChartOptions" height="200px" />
+						<LazyGraphBaseChart type="doughnut" :data="orderStatusChartData" :options="doughnutChartOptions" height="200px" />
 						<div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
 							<span class="text-3xl font-black tracking-tight text-emerald-500">{{ metrics.total_orders || 0 }}</span>
 							<span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-500 mt-0.5">Orders</span>

@@ -247,7 +247,7 @@
           <div class="space-y-4 mb-10">
             <div v-for="item in orderItems" :key="item.id" class="flex gap-6 items-center p-4 rounded-2xl hover:bg-card transition-colors">
               <div class="w-20 h-20 rounded-xl bg-secondary overflow-hidden flex-shrink-0 relative">
-                <img v-if="item.image_url" :src="item.image_url" :alt="item.name" class="w-full h-full object-cover" />
+                <img v-if="item.image_url" :src="item.image_url" :alt="item.name" loading="lazy" decoding="async" class="w-full h-full object-cover" />
                 <Icon v-else name="mdi:image-outline" class="w-8 h-8 absolute inset-0 m-auto text-text opacity-30" />
               </div>
               <div class="flex-1 min-w-0">
@@ -280,7 +280,7 @@
               <div><span class="font-medium text-text opacity-70">Status:</span> <span class="font-bold ml-1">{{ tracking.order_status }}</span></div>
               <div v-if="tracking.tracking.carrier"><span class="font-medium text-text opacity-70">Carrier:</span> <span class="font-bold ml-1">{{ tracking.tracking.carrier }}</span></div>
               <div v-if="tracking.tracking.tracking_number"><span class="font-medium text-text opacity-70">Tracking #:</span> <span class="font-bold ml-1">{{ tracking.tracking.tracking_number }}</span></div>
-              <div v-if="tracking.tracking.tracking_url"><span class="font-medium text-text opacity-70">Link:</span> <a :href="tracking.tracking.tracking_url" target="_blank" class="text-primary hover:underline ml-1">View Details</a></div>
+              <div v-if="tracking.tracking.tracking_url"><span class="font-medium text-text opacity-70">Link:</span> <NuxtLink :to="`/orders/${selectedOrder?.order_id || selectedOrder?.id}/track`" class="text-primary hover:underline ml-1 font-semibold">View Live Transit →</NuxtLink></div>
               <div v-if="tracking.tracking.shipped_at"><span class="font-medium text-text opacity-70">Shipped:</span> <span class="font-bold ml-1">{{ formatDate(tracking.tracking.shipped_at) }}</span></div>
               <div v-if="tracking.tracking.estimated_delivery"><span class="font-medium text-text opacity-70">Est. Delivery:</span> <span class="font-bold ml-1">{{ formatDate(tracking.tracking.estimated_delivery) }}</span></div>
               <div v-if="tracking.tracking.delivered_at"><span class="font-medium text-text opacity-70">Delivered:</span> <span class="font-bold ml-1">{{ formatDate(tracking.tracking.delivered_at) }}</span></div>
@@ -379,14 +379,27 @@ const authStore = useAuthStore()
 
 if (['ADMIN', 'BUSINESS_OWNER', 'BUSINESS_MEMBER'].includes(authStore.role)) {
   setPageLayout('admin')
-} else {
-  setPageLayout('user')
 }
 
 const { validEmail } = useValidation()
 const route = useRoute()
+const router = useRouter()
 
-const activeTab = ref(route.query.tab || (['ADMIN', 'BUSINESS_OWNER', 'BUSINESS_MEMBER'].includes(authStore.role) ? 'profile' : 'overview'))
+const defaultTab = computed(() => ['ADMIN', 'BUSINESS_OWNER', 'BUSINESS_MEMBER'].includes(authStore.role) ? 'profile' : 'overview')
+const activeTab = ref(route.query.tab ? String(route.query.tab) : defaultTab.value)
+
+watch(
+  () => route.query.tab,
+  (newTab) => {
+    activeTab.value = newTab ? String(newTab) : defaultTab.value
+  }
+)
+
+watch(activeTab, (newTab) => {
+  if (route.query.tab !== newTab) {
+    router.replace({ query: { ...route.query, tab: newTab } })
+  }
+})
 const saving = ref(false)
 const savingAddress = ref(false)
 const savingPwd = ref(false)

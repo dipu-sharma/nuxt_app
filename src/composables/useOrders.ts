@@ -78,5 +78,25 @@ export const useOrders = () => {
         body: { status },
       })
     },
+
+    /** Business: Get available delivery riders */
+    async getAvailableRiders() {
+      return await api('/api/business/orders/riders/available', { method: 'GET' })
+    },
+
+    /** Business: Assign delivery rider to order */
+    async assignRider(order_id: string, payload: {
+      rider_name: string
+      rider_phone: string
+      vehicle?: string
+      vehicle_number?: string
+      rider_rating?: number
+      branch_id?: number
+    }) {
+      return await api(`/api/business/orders/${order_id}/assign-rider`, {
+        method: 'POST',
+        body: payload,
+      })
+    },
   }
 }

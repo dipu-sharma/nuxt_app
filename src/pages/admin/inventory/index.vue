@@ -607,61 +607,71 @@
 						}}
 					</div>
 
-					<div v-else class="space-y-3 max-h-[50vh] overflow-y-auto custom-scrollbar pr-2">
-						<div
-							v-for="prod in foundProducts"
-							:key="prod.id"
-							@click="selectProduct(prod)"
-							class="flex items-center justify-between p-4 rounded-2xl border cursor-pointer hover:shadow-md transition-all duration-300"
-							:class="
-								selectedProd?.id === prod.id
-									? 'border-primary bg-primary/5'
-									: 'border-border bg-background'
-							"
-						>
-							<div class="flex items-center gap-3">
+					<v-virtual-scroll
+						v-else
+						:items="foundProducts"
+						height="420"
+						item-height="82"
+						class="custom-scrollbar pr-2"
+					>
+						<template #default="{ item: prod }">
+							<div class="pb-3">
 								<div
-									class="w-10 h-10 rounded-lg border bg-secondary flex items-center justify-center p-0.5 border-border"
+									@click="selectProduct(prod)"
+									class="flex items-center justify-between p-4 rounded-2xl border cursor-pointer hover:shadow-md transition-all duration-300"
+									:class="
+										selectedProd?.id === prod.id
+											? 'border-primary bg-primary/5'
+											: 'border-border bg-background'
+									"
 								>
-									<img
-										v-if="prod.images?.[0]?.url || prod.images?.[0]?.image_url"
-										:src="prod.images[0].url || prod.images[0].image_url"
-										class="w-full h-full object-cover rounded"
-									/>
-									<Icon
-										v-else
-										name="mdi:package-variant-closed"
-										class="w-5 h-5 text-text opacity-30"
-									/>
-								</div>
-								<div>
-									<h4 class="font-semibold text-sm">{{ prod.product_name || prod.name }}</h4>
-									<div class="flex items-center gap-2 mt-0.5 text-[10px]">
-										<span class="text-text opacity-50 font-bold"
-											>UUID: {{ prod.product_id }}</span
+									<div class="flex items-center gap-3">
+										<div
+											class="w-10 h-10 rounded-lg border bg-secondary flex items-center justify-center p-0.5 border-border"
 										>
-										<span class="text-text opacity-40">|</span>
-										<span class="text-text opacity-50 font-bold uppercase tracking-wider"
-											>SKU: {{ prod.product_sku || '—' }}</span
+											<img
+												v-if="prod.images?.[0]?.url || prod.images?.[0]?.image_url"
+												:src="prod.images[0].url || prod.images[0].image_url"
+												loading="lazy"
+												decoding="async"
+												class="w-full h-full object-cover rounded"
+											/>
+											<Icon
+												v-else
+												name="mdi:package-variant-closed"
+												class="w-5 h-5 text-text opacity-30"
+											/>
+										</div>
+										<div>
+											<h4 class="font-semibold text-sm">{{ prod.product_name || prod.name }}</h4>
+											<div class="flex items-center gap-2 mt-0.5 text-[10px]">
+												<span class="text-text opacity-50 font-bold"
+													>UUID: {{ prod.product_id }}</span
+												>
+												<span class="text-text opacity-40">|</span>
+												<span class="text-text opacity-50 font-bold uppercase tracking-wider"
+													>SKU: {{ prod.product_sku || '—' }}</span
+												>
+											</div>
+										</div>
+									</div>
+
+									<div class="text-right">
+										<span
+											class="px-2.5 py-0.5 rounded-full text-xs font-semibold"
+											:class="
+												(prod.stock_quantity ?? prod.low_stock_threshold ?? 0) > 0
+													? 'bg-green-100 text-green-700'
+													: 'bg-red-100 text-red-750'
+											"
 										>
+											{{ prod.stock_quantity ?? prod.low_stock_threshold ?? 0 }} units
+										</span>
 									</div>
 								</div>
 							</div>
-
-							<div class="text-right">
-								<span
-									class="px-2.5 py-0.5 rounded-full text-xs font-semibold"
-									:class="
-										(prod.stock_quantity ?? prod.low_stock_threshold ?? 0) > 0
-											? 'bg-green-100 text-green-700'
-											: 'bg-red-100 text-red-750'
-									"
-								>
-									{{ prod.stock_quantity ?? prod.low_stock_threshold ?? 0 }} units
-								</span>
-							</div>
-						</div>
-					</div>
+						</template>
+					</v-virtual-scroll>
 				</div>
 
 				<!-- Adjustment Values Form Panel -->
