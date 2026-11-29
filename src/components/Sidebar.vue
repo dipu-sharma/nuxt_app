@@ -9,17 +9,32 @@
 						style="color: rgb(var(--color-sidebar-text))">{{ role }}</h1>
 				</div>
 				<v-list nav>
-					<v-list-item v-for="(item, index) in filteredSidebarItems" :key="index" :to="item.path"
+					<v-list-item v-for="(item, index) in filteredSidebarItems" :key="item.path || index" :to="item.path"
 						:prepend-icon="item.icon" :title="item.label" class="button sidebar-link !rounded-full my-1"
 						:class="{
 							'v-list-item--active': isActive(item.path),
-						}">
+						}" @click="handleItemClick">
 					</v-list-item>
 				</v-list>
 			</div>
 		</v-navigation-drawer>
 		<template #placeholder>
-			<div class="w-64"></div>
+			<aside class="hidden md:block w-64 flex-shrink-0 min-h-screen overflow-y-auto shadow-md"
+				style="background-color: rgb(var(--color-sidebar)); color: rgb(var(--color-sidebar-text))">
+				<div class="py-4">
+					<div class="py-2 px-8">
+						<h1 class="items-center text-xl text-bold justify-center"
+							style="color: rgb(var(--color-sidebar-text))">{{ role }}</h1>
+					</div>
+					<div class="px-2 space-y-1">
+						<NuxtLink v-for="(item, index) in filteredSidebarItems" :key="item.path || index" :to="item.path"
+							class="flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-full sidebar-link"
+							:class="{ 'v-list-item--active': isActive(item.path) }">
+							<span>{{ item.label }}</span>
+						</NuxtLink>
+					</div>
+				</div>
+			</aside>
 		</template>
 	</client-only>
 </template>
@@ -34,7 +49,19 @@ import { computed } from 'vue';
 const route = useRoute()
 const navStore = useNavStore()
 const { role } = storeToRefs(useAuthStore())
-const { mdAndUp: isDesktop } = useDisplay()
+const { width } = useDisplay()
+
+const isDesktop = computed(() => {
+	if (!import.meta.client) return true
+	const currentWidth = width.value > 0 ? width.value : window.innerWidth
+	return currentWidth >= 768
+})
+
+const handleItemClick = () => {
+	if (!isDesktop.value) {
+		navStore.isMobileSidebarOpen = false
+	}
+}
 
 const isSidebarOpen = computed({
 	get: () => isDesktop.value ? navStore.isDesktopSidebarOpen : navStore.isMobileSidebarOpen,
@@ -51,7 +78,7 @@ const allSidebarItems = {
 	ADMIN: [
 		{
 			label: 'Dashboard',
-			path: '/admin/',
+			path: '/admin',
 			icon: 'mdi-view-dashboard',
 		},
 		{
@@ -104,16 +131,11 @@ const allSidebarItems = {
 			path: '/admin/settings',
 			icon: 'mdi-cog-outline',
 		},
-		{
-			label: 'Profile',
-			path: '/admin/profile',
-			icon: 'mdi-account-outline',
-		},
 	],
 	BUSINESS_OWNER: [
 		{
 			label: 'Dashboard',
-			path: '/business/',
+			path: '/business',
 			icon: 'mdi-view-dashboard',
 		},
 		{
@@ -161,16 +183,11 @@ const allSidebarItems = {
 			path: '/business/settings',
 			icon: 'mdi-cog-outline',
 		},
-		{
-			label: 'Profile',
-			path: '/business/profile',
-			icon: 'mdi-account-outline',
-		},
 	],
 	BUSINESS_MEMBER: [
 		{
 			label: 'Dashboard',
-			path: '/business/',
+			path: '/business',
 			icon: 'mdi-view-dashboard',
 		},
 		{
@@ -208,11 +225,6 @@ const allSidebarItems = {
 			path: '/business/shipping',
 			icon: 'mdi-truck-fast-outline',
 		},
-		{
-			label: 'Profile',
-			path: '/business/profile',
-			icon: 'mdi-account-outline',
-		},
 	],
 }
 
@@ -222,11 +234,13 @@ const filteredSidebarItems = computed(() => {
 })
 
 function isActive(path) {
-	if (path === route.path) {
+	const cleanPath = path.length > 1 ? path.replace(/\/$/, '') : path
+	const cleanRoute = route.path.length > 1 ? route.path.replace(/\/$/, '') : route.path
+	if (cleanPath === cleanRoute) {
 		return true
 	}
-	// If path is a base path and doesn't end with a slash, check if the current route is a sub-path.
-	if (!path.endsWith('/') && route.path.startsWith(path + '/')) {
+	// If path is a non-root section path, check if the current route is a sub-path.
+	if (!['/admin', '/business'].includes(cleanPath) && cleanRoute.startsWith(cleanPath + '/')) {
 		return true
 	}
 	return false

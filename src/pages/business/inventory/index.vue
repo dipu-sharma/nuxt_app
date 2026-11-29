@@ -12,13 +12,55 @@
 					Manage suppliers, track purchase orders, and perform manual stock adjustments.
 				</p>
 			</div>
+			<div class="flex flex-wrap items-center gap-3">
+				<v-btn
+					v-if="canDo('stock_levels', 'bulk_adjust')"
+					color="primary"
+					variant="outlined"
+					rounded="pill"
+					@click="openBulkModal()"
+					class="text-none font-semibold"
+				>
+					<template #prepend><Icon name="mdi:playlist-edit" class="w-4 h-4" /></template>
+					Bulk Cycle Count
+				</v-btn>
+				<v-btn
+					v-if="features?.permissions?.can_manage_inventory !== false"
+					color="secondary"
+					variant="outlined"
+					rounded="pill"
+					@click="openConfigModal"
+					class="text-none font-semibold"
+				>
+					<template #prepend><Icon name="mdi:cog-outline" class="w-4 h-4" /></template>
+					ERP Settings
+				</v-btn>
+			</div>
 		</div>
+
+		<InventoryErpPanel
+			v-model:config-modal-open="configModalOpen"
+			v-model:bulk-modal-open="bulkModalOpen"
+			:dashboard="erpDashboard"
+			:disabled-message="erpDisabledError || tabDisabledError"
+			:config-form="configForm"
+			:saving-config="savingConfig"
+			:bulk-rows="bulkRows"
+			:bulk-result="bulkResult"
+			:submitting-bulk="submittingBulk"
+			:products="allProductsList"
+			:branches="branchesList"
+			@save-config="saveConfig(refresh)"
+			@submit-bulk="submitBulkAdjust(refresh)"
+			@add-bulk-row="addBulkRow"
+			@remove-bulk-row="removeBulkRow"
+		/>
 
 		<!-- Elegant Tabs Section -->
 		<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
 			<div class="flex gap-1 p-1.5 rounded-[1.5rem] bg-card border border-border w-fit shadow-sm flex-wrap"
 				style="background-color: rgb(var(--color-card)); border-color: rgb(var(--color-border))">
-				<button v-for="tab in tabs" :key="tab.key" @click="activeTab = tab.key"
+				<button v-for="tab in visibleTabs" :key="tab.key" @click="activeTab = tab.key"
 					class="px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 hover:opacity-100"
 					:class="activeTab === tab.key ? 'shadow-md hover:scale-102' : 'opacity-60'"
 					:style="activeTab === tab.key
@@ -185,7 +227,7 @@
 		<div v-if="activeTab === 'suppliers'" class="space-y-6">
 			<div class="flex justify-between items-center mb-2">
 				<h2 class="text-xl font-light tracking-tight">Registered Suppliers</h2>
-				<v-btn color="primary" variant="flat" rounded="pill" size="large" @click="openSupplierModal"
+				<v-btn v-if="canDo('suppliers', 'create')" color="primary" variant="flat" rounded="pill" size="large" @click="openSupplierModal"
 					class="px-8 text-none tracking-widest font-medium text-white shadow-sm" elevation="0">
 					<template #prepend>
 						<Icon name="mdi:plus" class="w-4 h-4 mr-0.5" />
@@ -214,7 +256,7 @@
 						<Icon name="mdi:account-badge-outline" class="w-8 h-8 text-text opacity-30" />
 					</div>
 					<p class="text-text opacity-50 text-sm font-medium mb-6">No suppliers registered in the database.</p>
-					<v-btn color="primary" rounded="pill" size="large" @click="openSupplierModal"
+					<v-btn v-if="canDo('suppliers', 'create')" color="primary" rounded="pill" size="large" @click="openSupplierModal"
 						class="px-8 text-none tracking-widest font-medium text-white shadow-sm" elevation="0">
 						Add First Supplier
 					</v-btn>
@@ -246,8 +288,8 @@
 						</template>
 						<template #item.actions="{ item }">
 							<div class="flex justify-end">
-								<v-btn size="small" variant="text" color="primary" @click="openEditSupplierModal(item)" class="mr-1">Edit</v-btn>
-								<v-btn size="small" variant="text" color="error" @click="deleteSupplierAction(item)">Delete</v-btn>
+								<v-btn v-if="canDo('suppliers', 'edit')" size="small" variant="text" color="primary" @click="openEditSupplierModal(item)" class="mr-1">Edit</v-btn>
+								<v-btn v-if="canDo('suppliers', 'delete')" size="small" variant="text" color="error" @click="deleteSupplierAction(item)">Delete</v-btn>
 							</div>
 						</template>
 					</v-data-table>
@@ -274,7 +316,7 @@
 		<div v-if="activeTab === 'orders'" class="space-y-6">
 			<div class="flex justify-between items-center mb-2">
 				<h2 class="text-xl font-light tracking-tight">Purchase Orders</h2>
-				<v-btn color="primary" variant="flat" rounded="pill" size="large" @click="openPOModal"
+				<v-btn v-if="canDo('purchase_orders', 'create')" color="primary" variant="flat" rounded="pill" size="large" @click="openPOModal"
 					class="px-8 text-none tracking-widest font-medium text-white shadow-sm" elevation="0">
 					<template #prepend>
 						<Icon name="mdi:plus" class="w-4 h-4 mr-0.5" />
@@ -294,7 +336,7 @@
 						<Icon name="mdi:file-document-outline" class="w-8 h-8 text-text opacity-30" />
 					</div>
 					<p class="text-text opacity-50 text-sm font-medium mb-6">No purchase orders registered.</p>
-					<v-btn color="primary" rounded="pill" size="large" @click="openPOModal"
+					<v-btn v-if="canDo('purchase_orders', 'create')" color="primary" rounded="pill" size="large" @click="openPOModal"
 						class="px-8 text-none tracking-widest font-medium text-white shadow-sm" elevation="0">
 						Create First PO
 					</v-btn>
@@ -332,8 +374,8 @@
 						<template #item.actions="{ item }">
 							<div class="flex justify-end">
 								<v-btn size="small" variant="text" color="primary" @click="viewPO(item)" class="mr-1">View</v-btn>
-								<v-btn size="small" variant="text" color="secondary" @click="editPO(item)" class="mr-1">Edit</v-btn>
-								<v-btn size="small" variant="text" color="error" @click="deletePO(item)">Delete</v-btn>
+								<v-btn v-if="canDo('purchase_orders', 'edit')" size="small" variant="text" color="secondary" @click="editPO(item)" class="mr-1">Edit</v-btn>
+								<v-btn v-if="canDo('purchase_orders', 'delete')" size="small" variant="text" color="error" @click="deletePO(item)">Delete</v-btn>
 							</div>
 						</template>
 					</v-data-table>
@@ -496,7 +538,7 @@
 					</div>
 
 					<div class="pt-6">
-						<v-btn color="primary" variant="flat" rounded="pill" block size="large" :loading="adjusting" @click="submitStockAdjust"
+						<v-btn v-if="canDo('stock_levels', 'adjust')" color="primary" variant="flat" rounded="pill" block size="large" :loading="adjusting" @click="submitStockAdjust"
 							class="text-none tracking-widest font-semibold text-white shadow-sm" elevation="0">
 							APPLY ADJUSTMENT
 						</v-btn>
@@ -560,7 +602,7 @@
 							<input v-model="transferForm.notes" placeholder="e.g. Restocking Delhi branch" maxlength="255"
 								class="w-full px-5 py-3 bg-background border border-border rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-text transition-all shadow-sm" />
 						</div>
-						<v-btn color="primary" variant="flat" rounded="pill" block size="large"
+						<v-btn v-if="canDo('stock_transfers', 'create')" color="primary" variant="flat" rounded="pill" block size="large"
 							:loading="submittingTransfer" @click="submitTransfer"
 							class="text-none tracking-widest font-semibold text-white shadow-sm mt-2" elevation="0">
 							<template #prepend>
@@ -1485,9 +1527,44 @@ const applyFilters = () => {
 
 const cachedAdminBusinessId = ref(null)
 
-const { data: pageData, pending, refresh } = await useAsyncData(
+const {
+	features,
+	erpDashboard,
+	savingConfig,
+	submittingBulk,
+	erpDisabledError,
+	tabDisabledError,
+	visibleTabs,
+	canDo,
+	configModalOpen,
+	configForm,
+	openConfigModal,
+	saveConfig,
+	bulkModalOpen,
+	bulkRows,
+	bulkResult,
+	openBulkModal,
+	addBulkRow,
+	removeBulkRow,
+	submitBulkAdjust,
+	loadErpContext,
+	handleTabApiError,
+} = useErpInventory(() => authStore.user?.business_id || authStore.user?.business?.business_id || authStore.user?.business?.id || cachedAdminBusinessId.value)
+
+watch(visibleTabs, (newTabs) => {
+	if (newTabs.length > 0 && !newTabs.some((t) => t.key === activeTab.value)) {
+		activeTab.value = newTabs[0].key
+	}
+})
+
+onMounted(() => {
+	loadErpContext()
+})
+
+const { data: pageData, pending, refresh } = useLazyAsyncData(
 	'inventory-business-data',
 	async () => {
+		tabDisabledError.value = null
 		const params = {}
 		const userBusinessId = authStore.user?.business_id || authStore.user?.business?.business_id || authStore.user?.business?.id
 		
@@ -1509,41 +1586,10 @@ const { data: pageData, pending, refresh } = await useAsyncData(
 			}
 		}
 
-		// Fetch static dropdown dependencies
 		const { getBranches } = useBranches()
 		const { fetchBusinessProducts } = useProducts()
-		const { getSuppliers: getSuppliersApi } = useInventory()
+		const { getSuppliers, getPurchaseOrders, getStockLevels, getInventoryValuation, getAdjustments, getStockTransfers, getLowStock } = useInventory()
 
-		let branches = []
-		let allProducts = []
-		let allSuppliers = []
-
-		try {
-			const branchesRes = await getBranches(params)
-			const resData = branchesRes?.data?.data || branchesRes?.data?.items || branchesRes?.data || []
-			branches = Array.isArray(resData) ? resData : (Array.isArray(branchesRes?.data) ? branchesRes.data : [])
-		} catch (e) {
-			console.error(e)
-		}
-		if (branches.length === 0) {
-			branches = [{ id: 1, name: 'Main Branch' }]
-		}
-
-		try {
-			const productsRes = await fetchBusinessProducts({ limit: 10, business_id: params.business_id })
-			allProducts = productsRes?.data?.items || productsRes?.data || []
-		} catch (e) {
-			console.error(e)
-		}
-
-		try {
-			const suppliersRes = await getSuppliersApi({ ...params, limit: 10 })
-			allSuppliers = suppliersRes?.data?.items || suppliersRes?.data || []
-		} catch (e) {
-			console.error(e)
-		}
-
-		// Fetch tab-specific paginated data
 		const currentTab = activeTab.value
 		const page = currentPage.value
 		const limit = 10
@@ -1555,37 +1601,74 @@ const { data: pageData, pending, refresh } = await useAsyncData(
 			limit,
 		}
 
-		const { getSuppliers, getPurchaseOrders, getStockLevels, getInventoryValuation, getAdjustments, getStockTransfers } = useInventory()
-
-		let tabData = null
-
-		if (currentTab === 'suppliers') {
-			if (route.query?.search) apiParams.search = route.query?.search
-			tabData = await getSuppliers(apiParams)
-		} else if (currentTab === 'orders') {
-			if (route.query?.branch_id) apiParams.branch_id = route.query?.branch_id
-			if (route.query?.supplier_id) apiParams.supplier_id = route.query?.supplier_id
-			tabData = await getPurchaseOrders(apiParams)
-		} else if (currentTab === 'transfers') {
-			if (route.query?.branch_id) apiParams.branch_id = route.query?.branch_id
-			tabData = await getStockTransfers(apiParams)
-		} else if (currentTab === 'levels') {
-			if (route.query?.branch_id) apiParams.branch_id = route.query?.branch_id
-			if (route.query?.product_id) apiParams.product_id = route.query?.product_id
-			if (route.query.low_stock === 'true') {
-				const { getLowStock } = useInventory()
-				tabData = await getLowStock(apiParams)
-			} else {
-				tabData = await getStockLevels(apiParams)
+		const fetchTabData = async () => {
+			try {
+				if (currentTab === 'suppliers') {
+					if (route.query?.search) apiParams.search = route.query?.search
+					return await getSuppliers(apiParams)
+				}
+				if (currentTab === 'orders') {
+					if (route.query?.branch_id) apiParams.branch_id = route.query?.branch_id
+					if (route.query?.supplier_id) apiParams.supplier_id = route.query?.supplier_id
+					return await getPurchaseOrders(apiParams)
+				}
+				if (currentTab === 'transfers') {
+					if (route.query?.branch_id) apiParams.branch_id = route.query?.branch_id
+					return await getStockTransfers(apiParams)
+				}
+				if (currentTab === 'levels') {
+					if (route.query?.branch_id) apiParams.branch_id = route.query?.branch_id
+					if (route.query?.product_id) apiParams.product_id = route.query?.product_id
+					return route.query.low_stock === 'true'
+						? await getLowStock(apiParams)
+						: await getStockLevels(apiParams)
+				}
+				if (currentTab === 'valuation') {
+					return await getInventoryValuation(apiParams)
+				}
+				if (currentTab === 'audit') {
+					if (route.query?.branch_id) apiParams.branch_id = route.query?.branch_id
+					if (route.query?.product_id) apiParams.product_id = route.query?.product_id
+					if (route.query?.adjustment_type) apiParams.adjustment_type = route.query?.adjustment_type
+					return await getAdjustments(apiParams)
+				}
+				return null
+			} catch (err) {
+				return handleTabApiError(err)
 			}
-		} else if (currentTab === 'valuation') {
-			tabData = await getInventoryValuation(apiParams)
-		} else if (currentTab === 'audit') {
-			if (route.query?.branch_id) apiParams.branch_id = route.query?.branch_id
-			if (route.query?.product_id) apiParams.product_id = route.query?.product_id
-			if (route.query?.adjustment_type) apiParams.adjustment_type = route.query?.adjustment_type
-			tabData = await getAdjustments(apiParams)
 		}
+
+		// Only fetch dropdown lists once (and avoid duplicate /suppliers call when already on suppliers tab)
+		const branchesPromise = branchesList.value.length > 0
+			? Promise.resolve(null)
+			: getBranches(params).catch((e) => { console.error(e); return null })
+		const productsPromise = allProductsList.value.length > 0
+			? Promise.resolve(null)
+			: fetchBusinessProducts({ limit: 10, business_id: params.business_id }).catch((e) => { console.error(e); return null })
+		const suppliersPromise = (allSuppliersList.value.length > 0 || currentTab === 'suppliers')
+			? Promise.resolve(null)
+			: getSuppliers({ ...params, limit: 10 }).catch((e) => { console.error(e); return null })
+
+		const [branchesRes, productsRes, suppliersRes, tabData] = await Promise.all([
+			branchesPromise,
+			productsPromise,
+			suppliersPromise,
+			fetchTabData(),
+		])
+
+		let branches = branchesList.value
+		if (branchesRes) {
+			const resData = branchesRes?.data?.data || branchesRes?.data?.items || branchesRes?.data || []
+			branches = Array.isArray(resData) ? resData : (Array.isArray(branchesRes?.data) ? branchesRes.data : [])
+		}
+		if (branches.length === 0) {
+			branches = [{ id: 1, name: 'Main Branch' }]
+		}
+
+		const allProducts = productsRes ? (productsRes?.data?.items || productsRes?.data || []) : allProductsList.value
+		const allSuppliers = currentTab === 'suppliers'
+			? (tabData?.data?.items || tabData?.data || allSuppliersList.value)
+			: (suppliersRes ? (suppliersRes?.data?.items || suppliersRes?.data || []) : allSuppliersList.value)
 
 		return {
 			branches,

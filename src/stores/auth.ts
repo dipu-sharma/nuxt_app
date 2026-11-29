@@ -55,9 +55,10 @@ export const useAuthStore = defineStore('auth', {
 			if (this.token) {
 				try {
 					const config = useRuntimeConfig()
-					const baseURL = config.public.API_BASE_URL
+					const baseURL = config.public.API_BASE_URL as string
 					if (baseURL) {
-						await $fetch(`${baseURL}/api/auth/logout`, {
+						const cleanBase = baseURL.replace(/\/+$/, '').replace(/\/api$/, '')
+						await $fetch(`${cleanBase}/api/auth/logout`, {
 							method: 'POST',
 							headers: {
 								Authorization: `Bearer ${this.token}`,
@@ -216,7 +217,8 @@ export const useAuthStore = defineStore('auth', {
 			this.addToken(access_token)
 			if (role) this.addRole(role)
 			if (user) this.addUser(user)
-			if (import.meta.client) {
+			const normalizedRole = String(role || '').toUpperCase()
+			if (import.meta.client && (!normalizedRole || normalizedRole === 'USER')) {
 				import('~/stores/locationStore').then(({ useLocationStore }) => {
 					const locationStore = useLocationStore()
 					locationStore.isInitialized = false

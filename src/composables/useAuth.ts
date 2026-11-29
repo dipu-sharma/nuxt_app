@@ -16,8 +16,8 @@ export const useAuth = () => {
     },
 
     /** Get Current User Profile */
-    async getMe() {
-      return await api('/api/auth/me', { method: 'GET' })
+    async getMe(options: any = {}) {
+      return await api('/api/auth/me', { method: 'GET', ...options })
     },
 
     /** Email Verification — FIXED: was /api/verify */

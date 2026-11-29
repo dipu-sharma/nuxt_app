@@ -39,7 +39,49 @@
 					/>
 				</div>
 			</div>
+			<div class="flex flex-wrap items-center gap-3">
+				<v-btn
+					v-if="canDo('stock_levels', 'bulk_adjust')"
+					color="primary"
+					variant="outlined"
+					rounded="pill"
+					@click="openBulkModal()"
+					class="text-none font-semibold"
+				>
+					<template #prepend><Icon name="mdi:playlist-edit" class="w-4 h-4" /></template>
+					Bulk Cycle Count
+				</v-btn>
+				<v-btn
+					v-if="features?.permissions?.can_manage_inventory !== false"
+					color="secondary"
+					variant="outlined"
+					rounded="pill"
+					@click="openConfigModal"
+					class="text-none font-semibold"
+				>
+					<template #prepend><Icon name="mdi:cog-outline" class="w-4 h-4" /></template>
+					ERP Settings
+				</v-btn>
+			</div>
 		</div>
+
+		<InventoryErpPanel
+			v-model:config-modal-open="configModalOpen"
+			v-model:bulk-modal-open="bulkModalOpen"
+			:dashboard="erpDashboard"
+			:disabled-message="erpDisabledError || tabDisabledError"
+			:config-form="configForm"
+			:saving-config="savingConfig"
+			:bulk-rows="bulkRows"
+			:bulk-result="bulkResult"
+			:submitting-bulk="submittingBulk"
+			:products="allProductsList"
+			:branches="branchesList"
+			@save-config="saveConfig(refresh)"
+			@submit-bulk="submitBulkAdjust(refresh)"
+			@add-bulk-row="addBulkRow"
+			@remove-bulk-row="removeBulkRow"
+		/>
 
 		<!-- Elegant Tabs Section -->
 		<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
@@ -48,7 +90,7 @@
 				style="background-color: rgb(var(--color-card)); border-color: rgb(var(--color-border))"
 			>
 				<button
-					v-for="tab in tabs"
+					v-for="tab in visibleTabs"
 					:key="tab.key"
 					@click="activeTab = tab.key"
 					class="px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 hover:opacity-100"
@@ -277,6 +319,7 @@
 			<div class="flex justify-between items-center mb-2">
 				<h2 class="text-xl font-light tracking-tight">Registered Suppliers</h2>
 				<v-btn
+					v-if="canDo('suppliers', 'create')"
 					color="primary"
 					variant="flat"
 					rounded="pill"
@@ -326,6 +369,7 @@
 						No suppliers registered in the database.
 					</p>
 					<v-btn
+						v-if="canDo('suppliers', 'create')"
 						color="primary"
 						rounded="pill"
 						size="large"
@@ -369,6 +413,7 @@
 						<template #item.actions="{ item }">
 							<div class="flex justify-end">
 								<v-btn
+									v-if="canDo('suppliers', 'edit')"
 									size="small"
 									variant="text"
 									color="primary"
@@ -377,6 +422,7 @@
 									>Edit</v-btn
 								>
 								<v-btn
+									v-if="canDo('suppliers', 'delete')"
 									size="small"
 									variant="text"
 									color="error"
@@ -415,6 +461,7 @@
 			<div class="flex justify-between items-center mb-2">
 				<h2 class="text-xl font-light tracking-tight">Global Purchase Orders</h2>
 				<v-btn
+					v-if="canDo('purchase_orders', 'create')"
 					color="primary"
 					variant="flat"
 					rounded="pill"
@@ -446,6 +493,7 @@
 					</div>
 					<p class="text-text opacity-50 text-sm font-medium mb-6">No purchase orders registered.</p>
 					<v-btn
+						v-if="canDo('purchase_orders', 'create')"
 						color="primary"
 						rounded="pill"
 						size="large"
@@ -514,6 +562,7 @@
 									>View</v-btn
 								>
 								<v-btn
+									v-if="canDo('purchase_orders', 'edit')"
 									size="small"
 									rounded="xl"
 									variant="flat"
@@ -523,6 +572,7 @@
 									>Edit</v-btn
 								>
 								<v-btn
+									v-if="canDo('purchase_orders', 'delete')"
 									size="small"
 									rounded="xl"
 									variant="flat"
@@ -794,6 +844,7 @@
 
 					<div class="pt-6">
 						<v-btn
+							v-if="canDo('stock_levels', 'adjust')"
 							color="primary"
 							variant="flat"
 							rounded="pill"
@@ -908,6 +959,7 @@
 							/>
 						</div>
 						<v-btn
+							v-if="canDo('stock_transfers', 'create')"
 							color="primary"
 							variant="flat"
 							rounded="pill"
@@ -2313,6 +2365,52 @@ const totalPages = computed(() => Math.ceil(pagination.value.total_count / pagin
 const cachedAdminBusinessId = ref(null)
 const businessesList = ref([])
 
+const {
+	features,
+	erpDashboard,
+	savingConfig,
+	submittingBulk,
+	erpDisabledError,
+	tabDisabledError,
+	visibleTabs,
+	canDo,
+	configModalOpen,
+	configForm,
+	openConfigModal,
+	saveConfig,
+	bulkModalOpen,
+	bulkRows,
+	bulkResult,
+	openBulkModal,
+	addBulkRow,
+	removeBulkRow,
+	submitBulkAdjust,
+	loadErpContext,
+	handleTabApiError,
+} = useErpInventory(
+	() =>
+		cachedAdminBusinessId.value ||
+		authStore.user?.business_id ||
+		authStore.user?.business?.business_id ||
+		authStore.user?.business?.id,
+)
+
+watch(visibleTabs, (newTabs) => {
+	if (newTabs.length > 0 && !newTabs.some((t) => t.key === activeTab.value)) {
+		activeTab.value = newTabs[0].key
+	}
+})
+
+watch(cachedAdminBusinessId, (newBizId, oldBizId) => {
+	if (newBizId && newBizId !== oldBizId) {
+		loadErpContext()
+	}
+})
+
+onMounted(() => {
+	loadErpContext()
+})
+
 const onBusinessChange = () => {
 	localFilters.value = {
 		search: '',
@@ -2323,6 +2421,7 @@ const onBusinessChange = () => {
 		low_stock: false,
 	}
 	router.push({ query: { tab: route.query.tab || 'suppliers', page: 1 } })
+	loadErpContext()
 	refreshDropdowns()
 	refresh()
 }
@@ -2378,8 +2477,8 @@ const applyFilters = () => {
 	filterDrawer.value = false
 }
 
-// ─── Dropdown Dependencies (fetched once) ────────────────────────────────────
-const { data: dropdownData, refresh: refreshDropdowns } = await useAsyncData(
+// ─── Dropdown Dependencies (non-blocking lazy load) ─────────────────────────
+const { data: dropdownData, refresh: refreshDropdowns } = useLazyAsyncData(
 	'inventory-admin-dropdowns',
 	async () => {
 		const params = {}
@@ -2414,34 +2513,31 @@ const { data: dropdownData, refresh: refreshDropdowns } = await useAsyncData(
 		const { getAllProducts } = useAdminUsers()
 		const { getSuppliers: getSuppliersApi } = useInventory()
 
-		let branches = []
-		let allProducts = []
-		let allSuppliers = []
+		const [branchesRes, productsRes, suppliersRes] = await Promise.all([
+			getBranches(params).catch((e) => {
+				console.error(e)
+				return null
+			}),
+			getAllProducts({ ...params, limit: 10 }).catch((e) => {
+				console.error(e)
+				return null
+			}),
+			activeTab.value === 'suppliers'
+				? Promise.resolve(null)
+				: getSuppliersApi({ ...params, limit: 10 }).catch((e) => {
+						console.error(e)
+						return null
+					}),
+		])
 
-		try {
-			const branchesRes = await getBranches(params)
-			const resData = branchesRes?.data?.data || branchesRes?.data?.items || branchesRes?.data || []
-			branches = Array.isArray(resData) ? resData : Array.isArray(branchesRes?.data) ? branchesRes.data : []
-		} catch (e) {
-			console.error(e)
-		}
+		const rawBranches = branchesRes?.data?.data || branchesRes?.data?.items || branchesRes?.data || []
+		let branches = Array.isArray(rawBranches) ? rawBranches : Array.isArray(branchesRes?.data) ? branchesRes.data : []
 		if (branches.length === 0) {
 			branches = [{ id: 1, name: 'Main Branch' }]
 		}
 
-		try {
-			const productsRes = await getAllProducts({ ...params, limit: 10 })
-			allProducts = productsRes?.data?.items || productsRes?.data || []
-		} catch (e) {
-			console.error(e)
-		}
-
-		try {
-			const suppliersRes = await getSuppliersApi({ ...params, limit: 10 })
-			allSuppliers = suppliersRes?.data?.items || suppliersRes?.data || []
-		} catch (e) {
-			console.error(e)
-		}
+		const allProducts = productsRes?.data?.items || productsRes?.data || []
+		const allSuppliers = suppliersRes?.data?.items || suppliersRes?.data || []
 
 		return { branches, allProducts, allSuppliers, allBusinesses }
 	},
@@ -2463,14 +2559,15 @@ watch(
 	{ immediate: true },
 )
 
-// ─── Tab Data (fetches on route change) ──────────────────────────────────────
+// ─── Tab Data (fetches on route change, non-blocking) ────────────────────────
 const {
 	data: tabResult,
 	pending,
 	refresh,
-} = await useAsyncData(
+} = useLazyAsyncData(
 	'inventory-admin-tab-data',
 	async () => {
+		tabDisabledError.value = null
 		const params = {}
 		const userBusinessId =
 			authStore.user?.business_id || authStore.user?.business?.business_id || authStore.user?.business?.id
@@ -2505,32 +2602,36 @@ const {
 
 		let tabData = null
 
-		if (currentTab === 'suppliers') {
-			if (route.query.search) apiParams.search = route.query.search
-			tabData = await getSuppliers(apiParams)
-		} else if (currentTab === 'orders') {
-			if (route.query.branch_id) apiParams.branch_id = route.query.branch_id
-			if (route.query.supplier_id) apiParams.supplier_id = route.query.supplier_id
-			tabData = await getPurchaseOrders(apiParams)
-		} else if (currentTab === 'transfers') {
-			if (route.query.branch_id) apiParams.branch_id = route.query.branch_id
-			tabData = await getStockTransfers(apiParams)
-		} else if (currentTab === 'levels') {
-			if (route.query.branch_id) apiParams.branch_id = route.query.branch_id
-			if (route.query.product_id) apiParams.product_id = route.query.product_id
-			if (route.query.low_stock === 'true') {
-				const { getLowStock } = useInventory()
-				tabData = await getLowStock(apiParams)
-			} else {
-				tabData = await getStockLevels(apiParams)
+		try {
+			if (currentTab === 'suppliers') {
+				if (route.query.search) apiParams.search = route.query.search
+				tabData = await getSuppliers(apiParams)
+			} else if (currentTab === 'orders') {
+				if (route.query.branch_id) apiParams.branch_id = route.query.branch_id
+				if (route.query.supplier_id) apiParams.supplier_id = route.query.supplier_id
+				tabData = await getPurchaseOrders(apiParams)
+			} else if (currentTab === 'transfers') {
+				if (route.query.branch_id) apiParams.branch_id = route.query.branch_id
+				tabData = await getStockTransfers(apiParams)
+			} else if (currentTab === 'levels') {
+				if (route.query.branch_id) apiParams.branch_id = route.query.branch_id
+				if (route.query.product_id) apiParams.product_id = route.query.product_id
+				if (route.query.low_stock === 'true') {
+					const { getLowStock } = useInventory()
+					tabData = await getLowStock(apiParams)
+				} else {
+					tabData = await getStockLevels(apiParams)
+				}
+			} else if (currentTab === 'valuation') {
+				tabData = await getInventoryValuation(apiParams)
+			} else if (currentTab === 'audit') {
+				if (route.query.branch_id) apiParams.branch_id = route.query.branch_id
+				if (route.query.product_id) apiParams.product_id = route.query.product_id
+				if (route.query.adjustment_type) apiParams.adjustment_type = route.query.adjustment_type
+				tabData = await getAdjustments(apiParams)
 			}
-		} else if (currentTab === 'valuation') {
-			tabData = await getInventoryValuation(apiParams)
-		} else if (currentTab === 'audit') {
-			if (route.query.branch_id) apiParams.branch_id = route.query.branch_id
-			if (route.query.product_id) apiParams.product_id = route.query.product_id
-			if (route.query.adjustment_type) apiParams.adjustment_type = route.query.adjustment_type
-			tabData = await getAdjustments(apiParams)
+		} catch (err) {
+			tabData = handleTabApiError(err)
 		}
 
 		return tabData
@@ -2558,6 +2659,9 @@ const syncTabData = () => {
 
 	if (currentTab === 'suppliers') {
 		suppliers.value = res?.data?.items || res?.data || []
+		if (allSuppliersList.value.length === 0 && suppliers.value.length > 0) {
+			allSuppliersList.value = suppliers.value
+		}
 		pagination.value = {
 			total_count: res?.data?.total_count || suppliers.value.length || 0,
 			skip: res?.data?.skip || 0,

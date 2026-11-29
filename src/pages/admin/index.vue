@@ -652,14 +652,21 @@ const loadDashboard = async () => {
 		const { getDashboard } = useAdminDashboard()
 		const { getBusinesses } = useAdminUsers()
 
-		const [res, bizRes] = await Promise.all([
-			getDashboard(),
-			getBusinesses({ limit: 10 }).catch(() => null)
-		])
+		// Load businesses independently so a slow/failing businesses endpoint doesn't block dashboard metrics
+		getBusinesses({ limit: 10 }, { silent: true })
+			.then((bizRes) => {
+				const bizList = bizRes?.data?.items || bizRes?.data || bizRes || []
+				businesses.value = Array.isArray(bizList) ? bizList : []
+				if (!stats.value.total_businesses) {
+					stats.value.total_businesses = businesses.value.length
+				}
+			})
+			.catch(() => {
+				businesses.value = []
+			})
 
+		const res = await getDashboard()
 		const data = res?.data || res || {}
-		const bizList = bizRes?.data?.items || bizRes?.data || bizRes || []
-		businesses.value = Array.isArray(bizList) ? bizList : []
 		
 		// Map the backend metrics supporting both old and new schema
 		stats.value = {

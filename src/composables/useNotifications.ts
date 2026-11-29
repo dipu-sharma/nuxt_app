@@ -105,7 +105,7 @@ export const useNotifications = () => {
       return await api('/api/notifications', { method: 'GET', query: params })
     },
     async getUnreadCount() {
-      return await api('/api/notifications/unread-count', { method: 'GET' })
+      return await api('/api/notifications/unread-count', { method: 'GET', silent: true })
     },
     async markAsRead(id: string | number) {
       return await api(`/api/notifications/${id}/read`, { method: 'POST' })

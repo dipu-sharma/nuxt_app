@@ -18,9 +18,10 @@ export const useInvoices = () => {
 
   const getBaseApiUrl = () => {
     const config = useRuntimeConfig()
-    return import.meta.server
+    const raw = import.meta.server
       ? ((config.serverApiUrl as string) || (config.API_BASE_URL as string) || 'http://app:8000')
       : ((config.public.API_BASE_URL as string) || 'http://localhost:8001')
+    return raw.replace(/\/+$/, '').replace(/\/api$/, '')
   }
 
   const getAuthToken = () => {

@@ -98,10 +98,11 @@
 
 						<button
 							type="submit"
-							class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl transition-all duration-300 shadow-lg shadow-indigo-200 transform hover:-translate-y-0.5 active:scale-[0.98] flex items-center justify-center gap-2"
+							:disabled="isSubmitting"
+							class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl transition-all duration-300 shadow-lg shadow-indigo-200 transform hover:-translate-y-0.5 active:scale-[0.98] flex items-center justify-center gap-2"
 						>
-							<span>Sign In</span>
-							<Icon name="mdi:arrow-right" class="w-5 h-5" />
+							<span>{{ isSubmitting ? 'Signing In...' : 'Sign In' }}</span>
+							<Icon :name="isSubmitting ? 'mdi:loading' : 'mdi:arrow-right'" :class="['w-5 h-5', { 'animate-spin': isSubmitting }]" />
 						</button>
 
 						<p class="text-center text-slate-600 mt-8">
@@ -170,51 +171,65 @@ const UserType = {
 }
 
 const showPassword = ref(false)
+const isSubmitting = ref(false)
 
 const togglePasswordVisibility = () => {
 	showPassword.value = !showPassword.value
 }
 
 const handleLogin = async () => {
+	if (isSubmitting.value) return
+	isSubmitting.value = true
 	try {
 		const { login, getMe } = useAuth()
 		const response = await login(loginform.value)
 
 		if (response?.data?.access_token) {
-			// 1. Save token + role to cookie FIRST so getMe() picks it up
+			// 1. Save token + role + user from login payload immediately
 			authStore.setLoginData(response)
+			authStore.sessionValidated = true
 
-			// 2. Now fetch the full user profile (token is in cookie now)
-			try {
-				const userResponse = await getMe()
-				const userData = userResponse?.data || userResponse
+			const role = response?.data?.role
+			const isBusinessRole = ['BUSINESS_OWNER', 'BUSINESS_MEMBER'].includes(role)
 
-				if (['BUSINESS_OWNER', 'BUSINESS_MEMBER'].includes(response?.data?.role)) {
-					try {
-						const { getProfile } = useBusinessProfile()
-						const bizResponse = await getProfile()
-						const bizData = bizResponse?.data || bizResponse
-						if (bizData?.status) {
-							authStore.setBusinessStatus(bizData.status)
-						}
-						if (bizData?.business_id) {
-							userData.business_id = bizData.business_id
-						}
-					} catch (e) {
-						console.error('Failed to load business profile during login:', e)
+			// 2. Only fetch /auth/me when the login response didn't already include user data
+			if (!authStore.user) {
+				try {
+					const userResponse = await getMe()
+					const freshUser = userResponse?.data || userResponse
+					if (freshUser) {
+						authStore.addUser(freshUser)
 					}
+				} catch {
+					// Non-critical — user info can be loaded later
 				}
+			}
 
-				authStore.addUser(userData)
-			} catch {
-				// Non-critical — user info can be loaded later
+			if (isBusinessRole) {
+				try {
+					const { getProfile } = useBusinessProfile()
+					const bizResponse = await getProfile()
+					const bizData = bizResponse?.data || bizResponse
+					const status = bizData?.status || (bizData?.business_id ? 'ACTIVE' : null)
+					if (status) {
+						authStore.setBusinessStatus(status)
+					}
+					if (bizData?.business_id) {
+						authStore.addUser({
+							...(authStore.user || {}),
+							business_id: bizData.business_id,
+						})
+					}
+				} catch (e) {
+					console.error('Failed to load business profile during login:', e)
+				}
 			}
 
 			toast.success('Logged in Successfully', {
 				position: 'top-right',
 				autoClose: 3000,
 			})
-			redirectToRole(response?.data?.role)
+			await redirectToRole(role)
 		} else {
 			toast.error('Invalid Credentials', {
 				position: 'top-right',
@@ -229,6 +244,8 @@ const handleLogin = async () => {
 				autoClose: 3000,
 			})
 		}
+	} finally {
+		isSubmitting.value = false
 	}
 }
 
@@ -242,17 +259,12 @@ const redirectToRole = (userType) => {
 	switch (userType?.toUpperCase()) {
 		case UserType.ADMIN:
 		case UserType.SUPERADMIN:
-			navigateTo('/admin')
-			break
+			return navigateTo('/admin')
 		case UserType.BUSINESS_OWNER:
-			navigateTo('/business')
-			break
 		case UserType.BUSINESS_MEMBER:
-			navigateTo('/business')
-			break
+			return navigateTo('/business')
 		default:
-			navigateTo('/user')
-			break
+			return navigateTo('/user')
 	}
 }
 </script>

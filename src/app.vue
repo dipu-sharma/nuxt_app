@@ -1,5 +1,6 @@
 <template>
 	<div id="__app">
+		<GlobalPageLoader />
 		<VitePwaManifest />
 		<NuxtLayout>
 			<NuxtPage :page-key="route => route.path" />

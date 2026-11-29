@@ -66,7 +66,7 @@ const loading = ref(false)
 const hasExistingPicture = ref(false)
 const deleteDialog = ref(false)
 
-const { getProfilePicture, uploadProfilePicture, updateProfilePicture, deleteProfilePicture } = useProfile()
+const { getProfile, uploadProfileImage, updateProfileImage, deleteProfile } = useProfile()
 
 const triggerFileInput = () => {
   if (loading.value) return
@@ -76,7 +76,7 @@ const triggerFileInput = () => {
 const loadProfilePicture = async () => {
   loading.value = true
   try {
-    const res = await getProfilePicture()
+    const res = await getProfile()
     if (res?.data?.url) {
       profileImageUrl.value = res.data.url
       hasExistingPicture.value = true
@@ -85,7 +85,7 @@ const loadProfilePicture = async () => {
       hasExistingPicture.value = false
     }
   } catch (error) {
-    if (error?.response?.status !== 404) {
+    if (error?.response?.status !== 404 && error?.status !== 404) {
       console.error('Failed to load profile picture', error)
     }
     profileImageUrl.value = null
@@ -113,10 +113,10 @@ const onFileChange = async (event) => {
   loading.value = true
   try {
     if (hasExistingPicture.value) {
-      const res = await updateProfilePicture(file)
+      const res = await updateProfileImage(file)
       toast.success(res?.data?.message || 'Profile picture updated successfully.')
     } else {
-      const res = await uploadProfilePicture(file)
+      const res = await uploadProfileImage(file)
       toast.success(res?.data?.message || 'Profile picture uploaded successfully.')
     }
     await loadProfilePicture() // Reload to get updated URL
@@ -137,7 +137,7 @@ const deleteImage = () => {
 const handleDeleteImage = async () => {
   loading.value = true
   try {
-    const res = await deleteProfilePicture()
+    const res = await deleteProfile()
     toast.success(res?.data?.message || 'Profile picture removed successfully.')
     profileImageUrl.value = null
     hasExistingPicture.value = false

@@ -7,6 +7,7 @@ export default defineNuxtConfig({
     compatibilityVersion: 4,
   },
   devServer: {
+    host: '0.0.0.0',
     port: 5000,
   },
   ssr: true,
@@ -345,4 +346,4 @@ export default defineNuxtConfig({
   devtools: {
     enabled: process.env.NODE_ENV === 'development',
   },
-})
+})

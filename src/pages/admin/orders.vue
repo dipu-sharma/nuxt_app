@@ -468,8 +468,8 @@ const getStatusColor = (status) => {
   }
 }
 
-onMounted(async () => {
-  await loadBusinesses()
+onMounted(() => {
+  loadBusinesses()
   loadOrders()
 })
 </script>

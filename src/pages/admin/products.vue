@@ -1096,10 +1096,15 @@ const loadBusinesses = async () => {
 	}
 }
 
-onMounted(async () => {
-	await loadBusinesses()
+onMounted(() => {
+	// Fetch products & categories immediately; load business selector concurrently
 	fetchData()
 	loadCategories()
+	loadBusinesses().then(() => {
+		if (selectedBusinessId.value) {
+			fetchData()
+		}
+	})
 })
 </script>
 

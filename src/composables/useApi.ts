@@ -1,5 +1,6 @@
 // src/composables/useApi.ts
 import { toast } from 'vue3-toastify'
+import { usePageLoader } from './usePageLoader'
 
 export const useApi = () => {
   const config = useRuntimeConfig()
@@ -56,41 +57,92 @@ export const useApi = () => {
     },
   })
 
+  const buildNormalizedCacheKey = (reqPath: string, fetchOpts: any): string => {
+    const [rawPath, inlineQuery = ''] = reqPath.split('?')
+    const normalizedPath = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : rawPath
+    const mergedParams = new URLSearchParams(inlineQuery)
+    const extraParams = fetchOpts.params || fetchOpts.query
+    if (extraParams && typeof extraParams === 'object') {
+      Object.keys(extraParams)
+        .sort()
+        .forEach((key) => {
+          const val = extraParams[key]
+          if (val !== undefined && val !== null && val !== '') {
+            mergedParams.set(key, String(val))
+          }
+        })
+    }
+    const sortedEntries = Array.from(mergedParams.entries()).sort(([a], [b]) => a.localeCompare(b))
+    const queryStr = new URLSearchParams(sortedEntries).toString()
+    const bizHeader = fetchOpts.headers?.['X-Business-ID'] || ''
+    return `${normalizedPath}${queryStr ? '?' + queryStr : ''}${bizHeader ? `#biz=${bizHeader}` : ''}`
+  }
+
+  const enqueueClientRequest = <T>(nuxtApp: any, task: () => Promise<T>): Promise<T> => {
+    if (!import.meta.client) {
+      return task()
+    }
+    if (!nuxtApp._apiQueue) {
+      nuxtApp._apiQueue = Promise.resolve()
+    }
+    const next = nuxtApp._apiQueue.then(task, task)
+    nuxtApp._apiQueue = next.catch(() => {})
+    return next
+  }
+
   return async (request: string, options: any = {}) => {
-    const method = (options.method || 'GET').toUpperCase()
+    const { silent = false, ...fetchOptions } = options || {}
+    const method = (fetchOptions.method || 'GET').toUpperCase()
 
     // Prevent duplicate /api/api/ in the final URL if API_BASE_URL already includes /api
     if (baseURL.endsWith('/api') && request.startsWith('/api/')) {
       request = request.replace(/^\/api/, '')
     }
 
-    // Only deduplicate GET requests
-    if (method !== 'GET') {
-      return fetchInstance(request, options)
-    }
-
     const nuxtApp = useNuxtApp()
-    // Attach in-flight cache to NuxtApp instance to prevent cross-request pollution during SSR
-    if (!(nuxtApp as any)._inFlightRequests) {
-      (nuxtApp as any)._inFlightRequests = new Map<string, Promise<any>>()
+
+    // Deduplicate concurrent GET calls (including aliases with different query order or trailing slashes)
+    if (method === 'GET') {
+      if (!(nuxtApp as any)._inFlightRequests) {
+        (nuxtApp as any)._inFlightRequests = new Map<string, Promise<any>>()
+      }
+      const inFlightRequests = (nuxtApp as any)._inFlightRequests as Map<string, Promise<any>>
+      const cacheKey = buildNormalizedCacheKey(request, fetchOptions)
+
+      if (inFlightRequests.has(cacheKey)) {
+        return await inFlightRequests.get(cacheKey)
+      }
+
+      const stopLoader =
+        import.meta.client && !silent
+          ? usePageLoader().startRequest(nuxtApp.$router?.currentRoute?.value?.path || '/')
+          : null
+
+      const promise = enqueueClientRequest(nuxtApp, () => {
+        if (fetchOptions.signal?.aborted) {
+          return Promise.reject(new DOMException('Aborted', 'AbortError'))
+        }
+        return fetchInstance(request, fetchOptions)
+      })
+      inFlightRequests.set(cacheKey, promise)
+
+      try {
+        return await promise
+      } finally {
+        inFlightRequests.delete(cacheKey)
+        stopLoader?.()
+      }
     }
-    const inFlightRequests = (nuxtApp as any)._inFlightRequests as Map<string, Promise<any>>
 
-    // Create a unique key based on URL and query params
-    const queryStr = options.params ? new URLSearchParams(options.params).toString() : (options.query ? new URLSearchParams(options.query).toString() : '')
-    const cacheKey = `${request}${queryStr ? '?' + queryStr : ''}`
-
-    if (inFlightRequests.has(cacheKey)) {
-      return inFlightRequests.get(cacheKey)
-    }
-
-    const promise = fetchInstance(request, options)
-    inFlightRequests.set(cacheKey, promise)
+    const stopLoader =
+      import.meta.client && !silent
+        ? usePageLoader().startRequest(nuxtApp.$router?.currentRoute?.value?.path || '/')
+        : null
 
     try {
-      return await promise
+      return await enqueueClientRequest(nuxtApp, () => fetchInstance(request, fetchOptions))
     } finally {
-      inFlightRequests.delete(cacheKey)
+      stopLoader?.()
     }
   }
 }

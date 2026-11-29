@@ -27,8 +27,8 @@ export const useAdminUsers = () => {
     },
 
     // Business management
-    async getBusinesses(params: any = {}) {
-      return await api('/api/admin/businesses', { method: 'GET', params })
+    async getBusinesses(params: any = {}, options: any = {}) {
+      return await api('/api/admin/businesses', { method: 'GET', params, ...options })
     },
     async createBusiness(payload: any) {
       return await api('/api/admin/businesses/create', { method: 'POST', body: payload })
