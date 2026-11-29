@@ -4,9 +4,10 @@ import { usePageLoader } from './usePageLoader'
 
 export const useApi = () => {
   const config = useRuntimeConfig()
-  const baseURL = import.meta.server
+  const rawBaseURL = import.meta.server
     ? ((config.serverApiUrl as string) || (config.API_BASE_URL as string) || 'http://app:8000')
-    : ((config.public.API_BASE_URL as string) || 'http://localhost:8001')
+    : ((config.public.API_BASE_URL as string) || (config.public.NUXT_API_URL as string) || 'http://localhost:8001')
+  const baseURL = rawBaseURL.replace(/\/+$/, '').replace(/\/api$/, '')
 
   // Nuxt reactive cookie ref — works on server and initially on client.
   // The store writes this cookie on login, so the value is always fresh.
@@ -15,6 +16,9 @@ export const useApi = () => {
   const fetchInstance = $fetch.create({
     baseURL,
     timeout: 15000,
+    retry: 2,
+    retryDelay: 500,
+    retryStatusCodes: [408, 425, 429, 500, 502, 503, 504],
     async onRequest({ options }) {
       const { useAuthStore } = await import('~/stores/auth')
       const authStore = useAuthStore()
@@ -36,11 +40,43 @@ export const useApi = () => {
 
       options.headers = headers
     },
-    async onResponseError({ response }) {
+    async onRequestError({ request, error, options }) {
+      const isSilent = Boolean((options as any)?._silent)
+      const endpoint = typeof request === 'string' ? request.split('?')[0] : ''
+      const errName = (error as any)?.name || ''
+      const rawMsg = (error as any)?.message || ''
+
+      let exactMessage = rawMsg || 'Unable to reach backend server.'
+      if (errName === 'TimeoutError' || /timeout/i.test(rawMsg)) {
+        exactMessage = `Request timed out (${endpoint || 'API'}). Server took longer than 20s to respond.`
+      } else if (errName === 'AbortError' || /abort/i.test(rawMsg)) {
+        exactMessage = `Request was canceled (${endpoint || 'API'}).`
+      } else if (/failed to fetch|network/i.test(rawMsg)) {
+        exactMessage = `Network/CORS error reaching ${endpoint || 'server'}: ${rawMsg}`
+      }
+
+      if (error && typeof error === 'object') {
+        ;(error as any).exactMessage = exactMessage
+      }
+
+      if (import.meta.client && !isSilent) {
+        toast.error(exactMessage, {
+          position: 'top-right',
+          autoClose: 4000,
+        })
+      }
+    },
+    async onResponseError({ response, options }) {
+      const isSilent = Boolean((options as any)?._silent)
+      const rawDetail = (response._data as any)?.detail
+      const formattedDetail = Array.isArray(rawDetail)
+        ? rawDetail.map((d: any) => d?.msg || JSON.stringify(d)).join(', ')
+        : rawDetail
       const message =
         (response._data as any)?.message ||
-        (response._data as any)?.detail ||
-        'An error occurred'
+        formattedDetail ||
+        response.statusText ||
+        `Request failed with status ${response.status}`
 
       if (response.status === 401) {
         // Single, centralized 401 handler: log the session out and redirect.
@@ -50,9 +86,9 @@ export const useApi = () => {
         return
       }
 
-      if (response.status !== 403 && response.status !== 404) {
+      if (!isSilent && response.status !== 404) {
         const { handleAxiosError } = await import('@/utils/ErrorHandle/error')
-        handleAxiosError(response.status, message, toast)
+        handleAxiosError(response.status, `${response.status}: ${message}`, toast)
       }
     },
   })
@@ -91,7 +127,8 @@ export const useApi = () => {
   }
 
   return async (request: string, options: any = {}) => {
-    const { silent = false, ...fetchOptions } = options || {}
+    const { silent = false, ...restOptions } = options || {}
+    const fetchOptions = { ...restOptions, _silent: silent }
     const method = (fetchOptions.method || 'GET').toUpperCase()
 
     // Prevent duplicate /api/api/ in the final URL if API_BASE_URL already includes /api

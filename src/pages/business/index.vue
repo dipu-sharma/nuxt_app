@@ -80,7 +80,7 @@
 				<div class="mt-3 pt-3 border-t border-border/40 flex items-center justify-between text-xs font-bold">
 					<span class="opacity-60 font-medium">Growth trajectory</span>
 					<span :class="[metrics.revenue_change_percentage >= 0 ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20' : 'text-red-500 bg-red-500/10 border-red-500/20', 'px-2 py-0.5 rounded-lg border flex items-center gap-1 text-[11px]']">
-						<Icon :name="metrics.revenue_change_percentage >= 0 ? 'mdi:chart-line' : 'mdi:chart-line-down'" class="w-3.5 h-3.5" />
+						<Icon :name="metrics.revenue_change_percentage >= 0 ? 'mdi:chart-line' : 'mdi:trending-down'" class="w-3.5 h-3.5" />
 						<span>{{ metrics.revenue_change_percentage >= 0 ? '+' : '' }}{{ metrics.revenue_change_percentage ?? '0' }}%</span>
 					</span>
 				</div>

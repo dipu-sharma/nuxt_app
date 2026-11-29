@@ -4,17 +4,43 @@ import { toast } from 'vue3-toastify'
 import { useAuthStore } from '~/stores/auth'
 import { useApi } from './useApi'
 
+const MAX_RETRIES = 3
+let sharedWs: WebSocket | null = null
+let sharedToken: string | null = null
+let retryCount = 0
+let retryTimer: ReturnType<typeof setTimeout> | null = null
+let manuallyClosed = false
+let watcherRegistered = false
+
 export const useNotifications = () => {
-  const ws = ref<WebSocket | null>(null)
+  const ws = ref<WebSocket | null>(sharedWs)
   const authStore = useAuthStore()
   const api = useApi()
 
+  const clearRetryTimer = () => {
+    if (retryTimer) {
+      clearTimeout(retryTimer)
+      retryTimer = null
+    }
+  }
+
   const connectWebSocket = () => {
-    // Only connect if the user is authenticated and we have their ID
-    if (!authStore.user?.id) return
+    if (!import.meta.client) return
+    const accessToken = authStore.token
+    if (!accessToken) return // Don't connect unauthenticated
+
+    // Prevent duplicate connections per tab/session
+    if (
+      sharedWs &&
+      sharedToken === accessToken &&
+      (sharedWs.readyState === WebSocket.OPEN || sharedWs.readyState === WebSocket.CONNECTING)
+    ) {
+      ws.value = sharedWs
+      return
+    }
 
     const config = useRuntimeConfig()
-    const apiBase = config.public.API_BASE_URL as string
+    const apiBase = (config.public.API_BASE_URL || config.public.NUXT_API_URL) as string
     if (!apiBase) return
 
     // Derive the websocket base from the configured API base
@@ -24,18 +50,26 @@ export const useNotifications = () => {
       wsBase = `ws://${wsBase}`
     }
 
-    const wsUrl = `${wsBase.replace(/\/$/, '')}/ws/notifications?user_id=${authStore.user.id}`
+    const cleanWsBase = wsBase.replace(/\/+$/, '').replace(/\/api$/, '')
+    const wsUrl = `${cleanWsBase}/ws/notifications?token=${encodeURIComponent(accessToken)}`
 
-    // Avoid creating multiple connections
-    if (ws.value && ws.value.readyState === WebSocket.OPEN) return
-
-    ws.value = new WebSocket(wsUrl)
-
-    ws.value.onopen = () => {
-      // connection established
+    if (sharedWs && sharedToken !== accessToken) {
+      manuallyClosed = true
+      sharedWs.close()
+      sharedWs = null
     }
 
-    ws.value.onmessage = (event) => {
+    manuallyClosed = false
+    clearRetryTimer()
+    sharedToken = accessToken
+    sharedWs = new WebSocket(wsUrl)
+    ws.value = sharedWs
+
+    sharedWs.onopen = () => {
+      retryCount = 0
+    }
+
+    sharedWs.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data)
 
@@ -60,43 +94,53 @@ export const useNotifications = () => {
       }
     }
 
-    ws.value.onerror = () => {
-      // connection errors are handled by onclose; no sensitive info logged
+    sharedWs.onerror = () => {
+      sharedWs?.close()
     }
 
-    ws.value.onclose = () => {
+    sharedWs.onclose = (event) => {
+      sharedWs = null
       ws.value = null
+      // 1008 = Unauthorized; stop retrying on auth failure, manual close, or handshake 404 cap
+      if (manuallyClosed || !authStore.token || event.code === 1008 || retryCount >= MAX_RETRIES) {
+        return
+      }
+      retryCount += 1
+      clearRetryTimer()
+      retryTimer = setTimeout(() => connectWebSocket(), 3000 * retryCount)
     }
   }
 
   const disconnectWebSocket = () => {
-    if (ws.value) {
-      ws.value.close()
+    manuallyClosed = true
+    clearRetryTimer()
+    retryCount = 0
+    sharedToken = null
+    if (sharedWs) {
+      sharedWs.close()
+      sharedWs = null
       ws.value = null
     }
   }
 
-  // Only register lifecycle hooks when called inside a component's setup()
-  if (getCurrentInstance()) {
+  // Register lifecycle / token watcher once per tab so Topbar + app.vue share one socket
+  if (import.meta.client && getCurrentInstance() && !watcherRegistered) {
+    watcherRegistered = true
     onMounted(() => {
-      if (authStore.user?.id) {
+      if (authStore.token) {
         connectWebSocket()
       }
     })
 
-    onUnmounted(() => {
-      disconnectWebSocket()
+    watch(() => authStore.token, (newToken) => {
+      if (newToken) {
+        retryCount = 0
+        connectWebSocket()
+      } else {
+        disconnectWebSocket()
+      }
     })
   }
-
-  // Re-connect if user changes (e.g., login)
-  watch(() => authStore.user?.id, (newId) => {
-    if (newId) {
-      connectWebSocket()
-    } else {
-      disconnectWebSocket()
-    }
-  })
 
   return {
     connectWebSocket,

@@ -1,37 +1,27 @@
 <template>
-  <div>
+  <div :class="isAdminLayout ? 'p-4 sm:p-8 max-w-7xl mx-auto space-y-6' : 'space-y-6'">
     <ClientOnly>
-      <!-- Header for Admin/Business Profiles -->
-      <div v-if="['ADMIN', 'BUSINESS_OWNER', 'BUSINESS_MEMBER'].includes(authStore.role)" class="mb-8 border-b border-border pb-6"
-        style="border-color: rgb(var(--color-border))">
-        <div>
-          <h1 class="text-3xl font-semibold tracking-tight text-text mb-2">My Profile</h1>
-          <p class="text-text opacity-70 text-sm font-medium tracking-wide">
-            Manage your personal profile details, contact information, and security preferences.
-          </p>
+      <!-- Compact Tab Bar when rendered inside Admin/Business layout (no UserSidebar) -->
+      <div v-if="isAdminLayout" class="flex flex-wrap items-center justify-between gap-4">
+        <div
+          class="flex gap-1 p-1.5 rounded-[1.5rem] bg-card border border-border w-fit shadow-sm flex-wrap"
+          style="background-color: rgb(var(--color-card)); border-color: rgb(var(--color-border))"
+        >
+          <button
+            v-for="t in adminRoleTabs"
+            :key="t.key"
+            type="button"
+            @click="activeTab = t.key"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-300 hover:opacity-100 uppercase tracking-wider flex items-center gap-1.5"
+            :class="activeTab === t.key ? 'shadow-md' : 'opacity-65 hover:opacity-95'"
+            :style="activeTab === t.key
+              ? 'background-color: rgb(var(--color-primary)); color: white'
+              : 'color: rgb(var(--color-text))'"
+          >
+            <Icon :name="t.icon" class="w-4 h-4" />
+            {{ t.label }}
+          </button>
         </div>
-      </div>
-
-      <!-- Navigation Tabs for Admin/Business Roles inside page -->
-      <div v-if="['ADMIN', 'BUSINESS_OWNER', 'BUSINESS_MEMBER'].includes(authStore.role)"
-        class="flex gap-1 p-1.5 rounded-[1.5rem] bg-card border border-border w-fit shadow-sm flex-wrap mb-8"
-        style="background-color: rgb(var(--color-card)); border-color: rgb(var(--color-border))">
-        <button @click="activeTab = 'profile'"
-          class="px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 hover:opacity-100 uppercase tracking-wider"
-          :class="activeTab === 'profile' ? 'shadow-md hover:scale-102' : 'opacity-60'"
-          :style="activeTab === 'profile'
-            ? 'background-color: rgb(var(--color-primary)); color: white'
-            : 'color: rgb(var(--color-text))'">
-          Personal Details
-        </button>
-        <button @click="activeTab = 'security'"
-          class="px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 hover:opacity-100 uppercase tracking-wider"
-          :class="activeTab === 'security' ? 'shadow-md hover:scale-102' : 'opacity-60'"
-          :style="activeTab === 'security'
-            ? 'background-color: rgb(var(--color-primary)); color: white'
-            : 'color: rgb(var(--color-text))'">
-          Security
-        </button>
       </div>
 
       <UserSessions v-if="activeTab === 'sessions'" />
@@ -49,70 +39,24 @@
         @view-order="openOrderDetail"
       />
 
-      <div v-if="activeTab === 'profile'" class="bg-card/60 backdrop-blur-2xl border border-white/20 shadow-xl rounded-[2rem] overflow-hidden">
-        <!-- Profile Header Banner -->
-        <div class="relative h-24 sm:h-28 bg-gradient-to-br from-indigo-500/20 via-primary/15 to-cyan-500/10">
-          <div class="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-purple-500/10" />
-        </div>
-        <div class="px-5 sm:px-8 pb-6 sm:pb-8">
-          <div class="flex items-end gap-4 -mt-8 mb-6">
-            <ProfilePictureEditor placeholder-icon="mdi:account-box-outline" />
-            <div class="pb-1">
-              <h2 class="text-xl sm:text-2xl font-bold text-text">Profile Details</h2>
-              <p class="text-xs text-text/50 mt-0.5">Keep your information up to date</p>
-            </div>
-          </div>
-          <form @submit.prevent="saveProfile" class="space-y-5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-              <div>
-                <label class="block text-xs font-bold uppercase tracking-widest text-text opacity-50 mb-2">First Name</label>
-                <div class="relative">
-                  <Icon name="mdi:account-outline" class="absolute left-4 top-1/2 -translate-y-1/2 text-text opacity-40 w-5 h-5" />
-                  <input v-model="profileData.first_name" type="text" required placeholder="First Name" class="w-full pl-12 pr-4 py-3.5 bg-background border border-border/60 rounded-xl text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all text-text" />
-                </div>
-              </div>
-              <div>
-                <label class="block text-xs font-bold uppercase tracking-widest text-text opacity-50 mb-2">Last Name</label>
-                <div class="relative">
-                  <Icon name="mdi:account-outline" class="absolute left-4 top-1/2 -translate-y-1/2 text-text opacity-40 w-5 h-5" />
-                  <input v-model="profileData.last_name" type="text" required placeholder="Last Name" class="w-full pl-12 pr-4 py-3.5 bg-background border border-border/60 rounded-xl text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all text-text" />
-                </div>
-              </div>
-              <div>
-                <label class="block text-xs font-bold uppercase tracking-widest text-text opacity-50 mb-2">Mobile Number</label>
-                <div class="relative">
-                  <Icon name="mdi:phone-outline" class="absolute left-4 top-1/2 -translate-y-1/2 text-text opacity-40 w-5 h-5" />
-                  <input v-model="profileData.mobile_number" type="tel" maxlength="10" @input="profileData.mobile_number = filterDigits(profileData.mobile_number, 10)" placeholder="10-digit number" class="w-full pl-12 pr-4 py-3.5 bg-background border border-border/60 rounded-xl text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all text-text" />
-                </div>
-              </div>
-              <div>
-                <label class="block text-xs font-bold uppercase tracking-widest text-text opacity-50 mb-2">Email</label>
-                <div class="relative">
-                  <Icon name="mdi:email-outline" class="absolute left-4 top-1/2 -translate-y-1/2 text-text opacity-40 w-5 h-5" />
-                  <input :value="authStore.user?.username" type="email" disabled class="w-full pl-12 pr-4 py-3.5 bg-background/50 border border-border/60 rounded-xl text-sm text-text/60 cursor-not-allowed" />
-                </div>
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-bold uppercase tracking-widest text-text opacity-50 mb-2">Bio</label>
-              <textarea v-model="profileData.bio" rows="3" maxlength="500" placeholder="Tell us a little bit about yourself..." class="w-full bg-background border border-border/60 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all text-text resize-none" />
-            </div>
-            <div class="flex justify-end pt-2">
-              <button type="submit" :disabled="saving" class="relative group overflow-hidden rounded-xl font-bold text-sm tracking-widest uppercase text-white shadow-xl hover:-translate-y-1 hover:scale-[1.02] hover:shadow-[0_0_25px_rgba(var(--color-primary),0.4)] transition-all duration-300 h-12 px-8 flex items-center justify-center disabled:opacity-50">
-                <div class="absolute inset-0 bg-gradient-to-r from-primary to-indigo-500" />
-                <div class="relative z-10 flex items-center justify-center gap-2">
-                  <Icon v-if="saving" name="mdi:loading" class="w-5 h-5 animate-spin" />
-                  <Icon v-else name="mdi:content-save-outline" class="w-5 h-5" />
-                  Save Details
-                </div>
-              </button>
-            </div>
-          </form>
-        </div>
+      <div v-if="activeTab === 'profile'">
+        <AccountProfileHub
+          :mode="profileHubMode"
+          :placeholder-icon="profileHubMode === 'admin' ? 'mdi:shield-crown-outline' : 'mdi:account-box-outline'"
+          :external-profile="profileData"
+          :external-addresses="addresses"
+          :external-orders="allOrders"
+          :external-cart-count="cartCount"
+          :external-wishlist-count="wishlistCount"
+          @navigate="activeTab = $event"
+          @view-order="openOrderDetail"
+          @refresh-profile="loadProfile"
+          @refresh-addresses="loadAddresses"
+        />
       </div>
 
       <div v-if="activeTab === 'address'" class="space-y-4 sm:space-y-6">
-        <div class="flex flex-wrap justify-between items-center gap-3 bg-card/60 backdrop-blur-2xl border border-white/20 shadow-md rounded-[1.5rem] p-4 sm:p-6">
+        <div class="flex flex-wrap justify-between items-center gap-3 bg-card/80 backdrop-blur-2xl border border-border/70 shadow-md rounded-[1.5rem] p-4 sm:p-6">
           <div>
             <h2 class="text-lg sm:text-xl font-bold text-text flex items-center gap-2">
               <Icon name="mdi:map-marker-radius" class="text-primary w-5 h-5 sm:w-6 sm:h-6" /> Shipping Addresses
@@ -123,11 +67,11 @@
             <Icon name="mdi:plus" class="w-4 h-4" /> Add New
           </button>
         </div>
-        <div v-if="loadingAddresses" class="flex flex-col items-center justify-center py-20 bg-card/60 border border-white/10 rounded-[2rem]">
+        <div v-if="loadingAddresses" class="flex flex-col items-center justify-center py-20 bg-card/80 border border-border/70 rounded-[2rem]">
           <div class="w-12 h-12 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
         </div>
-        <div v-else-if="addresses.length === 0" class="text-center py-16 sm:py-20 bg-card/60 backdrop-blur-xl border border-white/20 shadow-sm rounded-[2rem]">
-          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-indigo-500/10 to-cyan-500/10 flex items-center justify-center mx-auto mb-4 shadow-inner border border-white/10">
+        <div v-else-if="addresses.length === 0" class="text-center py-16 sm:py-20 bg-card/80 backdrop-blur-xl border border-border/70 shadow-sm rounded-[2rem]">
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-indigo-500/10 to-cyan-500/10 flex items-center justify-center mx-auto mb-4 shadow-inner border border-border/60">
             <Icon name="mdi:map-marker-off-outline" class="w-8 h-8 sm:w-10 sm:h-10 text-primary opacity-60" />
           </div>
           <h3 class="text-xl sm:text-2xl font-bold text-text mb-2">No addresses saved</h3>
@@ -137,15 +81,22 @@
           <div v-for="addr in addresses" :key="addr.id"
             class="relative group rounded-[2rem] p-5 sm:p-6 flex flex-col justify-between border transition-all duration-500 hover:-translate-y-1"
             :class="addr.is_default
-              ? 'bg-gradient-to-br from-primary/8 to-emerald-500/5 border-primary/20 shadow-[0_0_20px_rgba(var(--color-primary),0.1)]'
-              : 'bg-card/60 backdrop-blur-xl border-white/20 shadow-sm hover:border-primary/30 hover:shadow-md'">
+              ? 'bg-gradient-to-br from-primary/10 to-emerald-500/5 border-primary/30 shadow-[0_0_20px_rgba(var(--color-primary),0.1)]'
+              : 'bg-card/80 backdrop-blur-xl border-border/70 shadow-sm hover:border-primary/30 hover:shadow-md'">
             <div>
               <div class="flex justify-between items-start mb-4">
-                <span v-if="addr.is_default" class="flex items-center gap-1.5 text-[9px] font-black tracking-widest bg-emerald-500/10 text-emerald-600 px-3 py-1 rounded-full uppercase border border-emerald-500/20">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Default
-                </span>
-                <span v-else class="h-4" />
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span v-if="addr.is_default" class="flex items-center gap-1.5 text-[9px] font-black tracking-widest bg-emerald-500/10 text-emerald-600 px-3 py-1 rounded-full uppercase border border-emerald-500/20">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Default
+                  </span>
+                  <span v-if="addr.is_home" class="text-[9px] font-black tracking-widest bg-blue-500/10 text-blue-600 px-2.5 py-1 rounded-full uppercase border border-blue-500/20">
+                    Home
+                  </span>
+                  <span v-if="addr.is_work || addr.is_billing" class="text-[9px] font-black tracking-widest bg-indigo-500/10 text-indigo-600 px-2.5 py-1 rounded-full uppercase border border-indigo-500/20">
+                    Business
+                  </span>
+                </div>
                 <button v-if="!addr.is_used && !addr.has_orders && addr.is_editable !== false" @click="editAddress(addr)"
                   class="w-8 h-8 rounded-full bg-secondary/80 text-text/75 hover:bg-primary hover:text-white flex items-center justify-center transition-all shadow-sm hover:scale-110 duration-300" title="Edit Address">
                   <Icon name="mdi:pencil-outline" class="w-4 h-4" />
@@ -170,7 +121,7 @@
         </div>
       </div>
 
-      <div v-if="activeTab === 'security'" class="bg-card/60 backdrop-blur-2xl border border-white/20 shadow-xl rounded-[2rem] overflow-hidden">
+      <div v-if="activeTab === 'security'" class="bg-card/80 backdrop-blur-2xl border border-border/70 shadow-xl rounded-[2rem] overflow-hidden">
         <!-- Security Header Banner -->
         <div class="relative h-20 sm:h-24 bg-gradient-to-br from-amber-500/15 via-orange-500/10 to-primary/10">
           <div class="absolute inset-0 bg-gradient-to-br from-amber-500/10 via-transparent to-rose-500/5" />
@@ -299,8 +250,8 @@
       </v-card>
     </v-dialog>
 
-    <div v-if="showAddressDialog" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md" @click.self="showAddressDialog = false">
-      <div class="bg-card border border-white/20 rounded-[2rem] shadow-2xl w-full max-w-xl p-8 max-h-[90vh] overflow-y-auto">
+    <div v-if="showAddressDialog" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4" @click.self="showAddressDialog = false">
+      <div class="relative bg-card border border-border/70 rounded-[2rem] shadow-2xl w-full max-w-xl p-8 max-h-[90vh] overflow-y-auto">
         <button @click="showAddressDialog = false" class="absolute right-6 top-6 w-8 h-8 rounded-full bg-secondary/80 text-text/80 hover:bg-red-500 hover:text-white flex items-center justify-center">
           <Icon name="mdi:close" class="w-4 h-4" />
         </button>
@@ -334,9 +285,26 @@
               <input v-model="addressForm.pincode" type="text" required maxlength="6" @input="addressForm.pincode = filterDigits(addressForm.pincode, 6)" placeholder="6-digit pincode" class="w-full px-4 py-3.5 bg-background border border-border/60 rounded-xl text-sm focus:outline-none focus:border-primary transition-all text-text" />
             </div>
           </div>
-          <div class="flex items-center gap-2 pt-2">
-            <input v-model="addressForm.is_default" type="checkbox" id="is_default_idx" class="w-4 h-4 text-primary bg-background border-border rounded focus:ring-primary/30" />
-            <label for="is_default_idx" class="text-sm font-bold text-text opacity-70 cursor-pointer">Set as default shipping address</label>
+          <div class="space-y-2 pt-2">
+            <label class="block text-xs font-bold uppercase tracking-widest text-text opacity-50">Address Type &amp; Options</label>
+            <div class="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-background/70 border border-border/60">
+              <label class="flex items-center gap-2 text-sm font-bold text-text opacity-80 cursor-pointer">
+                <input v-model="addressForm.is_home" type="checkbox" class="w-4 h-4 text-primary bg-background border-border rounded focus:ring-primary/30" />
+                Home
+              </label>
+              <label class="flex items-center gap-2 text-sm font-bold text-text opacity-80 cursor-pointer">
+                <input v-model="addressForm.is_work" type="checkbox" class="w-4 h-4 text-primary bg-background border-border rounded focus:ring-primary/30" />
+                Business
+              </label>
+              <label class="flex items-center gap-2 text-sm font-bold text-text opacity-80 cursor-pointer">
+                <input v-model="addressForm.is_billing" type="checkbox" class="w-4 h-4 text-primary bg-background border-border rounded focus:ring-primary/30" />
+                Billing
+              </label>
+              <label for="is_default_idx" class="flex items-center gap-2 text-sm font-bold text-text opacity-80 cursor-pointer">
+                <input v-model="addressForm.is_default" type="checkbox" id="is_default_idx" class="w-4 h-4 text-primary bg-background border-border rounded focus:ring-primary/30" />
+                Default shipping
+              </label>
+            </div>
           </div>
           <div class="flex gap-4 pt-6">
             <button type="button" @click="showAddressDialog = false" class="flex-1 py-3.5 rounded-xl font-bold text-sm tracking-widest uppercase bg-secondary text-text/70 hover:bg-secondary/80">Cancel</button>
@@ -377,7 +345,23 @@ definePageMeta({
 
 const authStore = useAuthStore()
 
-if (['ADMIN', 'BUSINESS_OWNER', 'BUSINESS_MEMBER'].includes(authStore.role)) {
+const normalizedRole = computed(() => String(authStore.role || '').toUpperCase())
+const isAdminLayout = computed(() => ['ADMIN', 'SUPERADMIN', 'BUSINESS_OWNER', 'BUSINESS_MEMBER'].includes(normalizedRole.value))
+const profileHubMode = computed<'user' | 'business' | 'admin'>(() => {
+  if (['ADMIN', 'SUPERADMIN'].includes(normalizedRole.value)) return 'admin'
+  if (['BUSINESS_OWNER', 'BUSINESS_MEMBER'].includes(normalizedRole.value)) return 'business'
+  return 'user'
+})
+
+const adminRoleTabs = [
+  { key: 'profile', label: 'Profile Hub', icon: 'mdi:account-outline' },
+  { key: 'overview', label: 'Overview', icon: 'mdi:view-dashboard-outline' },
+  { key: 'address', label: 'Addresses', icon: 'mdi:map-marker-outline' },
+  { key: 'orders', label: 'Orders', icon: 'mdi:package-variant-closed' },
+  { key: 'sessions', label: 'Devices', icon: 'mdi:devices' },
+]
+
+if (isAdminLayout.value) {
   setPageLayout('admin')
 }
 
@@ -385,7 +369,7 @@ const { validEmail } = useValidation()
 const route = useRoute()
 const router = useRouter()
 
-const defaultTab = computed(() => ['ADMIN', 'BUSINESS_OWNER', 'BUSINESS_MEMBER'].includes(authStore.role) ? 'profile' : 'overview')
+const defaultTab = computed(() => (isAdminLayout.value ? 'profile' : 'overview'))
 const activeTab = ref(route.query.tab ? String(route.query.tab) : defaultTab.value)
 
 watch(
@@ -430,7 +414,7 @@ const profileData = ref({
   avatar_url: authStore.user?.url || ''
 })
 
-const addressForm = ref({ address_line1: '', address_line2: '', city: '', state: '', country: 'India', pincode: '', is_default: false, latitude: null, longitude: null })
+const addressForm = ref({ address_line1: '', address_line2: '', city: '', state: '', country: 'India', pincode: '', is_default: false, is_home: true, is_work: false, is_billing: false, label: '', latitude: null, longitude: null })
 const pwdForm = ref({ current: '', new_password: '', confirm: '' })
 
 const { fetchCityState, loadingPincode } = usePincode()
@@ -607,13 +591,20 @@ const saveProfile = async () => {
 
 const openNewAddress = () => {
   editingAddress.value = null
-  addressForm.value = { address_line1: '', address_line2: '', city: '', state: '', country: 'India', pincode: '', is_default: false, latitude: null, longitude: null }
+  addressForm.value = { address_line1: '', address_line2: '', city: '', state: '', country: 'India', pincode: '', is_default: false, is_home: true, is_work: false, is_billing: false, label: '', latitude: null, longitude: null }
   showAddressDialog.value = true
 }
 
 const editAddress = (addr) => {
   editingAddress.value = addr
-  Object.assign(addressForm.value, addr)
+  const hasTypeFlags = addr.is_home !== undefined || addr.is_work !== undefined || addr.is_billing !== undefined
+  Object.assign(addressForm.value, {
+    ...addr,
+    is_home: hasTypeFlags ? !!addr.is_home : addr.label !== 'Business',
+    is_work: hasTypeFlags ? !!addr.is_work : addr.label === 'Business',
+    is_billing: !!addr.is_billing,
+    label: addr.label || '',
+  })
   showAddressDialog.value = true
 }
 
@@ -646,10 +637,21 @@ const saveAddress = async () => {
       }
     }
     const { addAddress, updateAddress } = useAddress()
+    const resolvedLabel =
+      addressForm.value.is_work || addressForm.value.is_billing
+        ? (addressForm.value.is_home ? (addressForm.value.label || 'Home') : 'Business')
+        : 'Home'
+    const payload = { ...addressForm.value, label: resolvedLabel }
     if (editingAddress.value) {
-      await updateAddress({ ...addressForm.value, id: editingAddress.value.id })
+      await updateAddress(payload)
     } else {
-      await addAddress(addressForm.value)
+      const hasExistingDefaultOrBilling = addresses.value.some((a) => a.is_default || a.is_billing)
+      if (hasExistingDefaultOrBilling && (payload.is_default || payload.is_billing)) {
+        await addAddress({ ...payload, is_default: false, is_billing: false })
+        await updateAddress(payload)
+      } else {
+        await addAddress(payload)
+      }
     }
     toast.success('Address saved!')
     showAddressDialog.value = false

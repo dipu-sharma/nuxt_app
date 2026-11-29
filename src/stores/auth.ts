@@ -6,6 +6,7 @@ interface AuthState {
 	role: string | null
 	user: any
 	businessStatus: string | null
+	businessProfile: any | null
 	sessionValidated: boolean
 }
 
@@ -41,6 +42,7 @@ export const useAuthStore = defineStore('auth', {
 		role: null,
 		user: null,
 		businessStatus: null,
+		businessProfile: null,
 		sessionValidated: false,
 	}),
 	actions: {
@@ -55,7 +57,7 @@ export const useAuthStore = defineStore('auth', {
 			if (this.token) {
 				try {
 					const config = useRuntimeConfig()
-					const baseURL = config.public.API_BASE_URL as string
+					const baseURL = (config.public.API_BASE_URL || config.public.NUXT_API_URL) as string
 					if (baseURL) {
 						const cleanBase = baseURL.replace(/\/+$/, '').replace(/\/api$/, '')
 						await $fetch(`${cleanBase}/api/auth/logout`, {
@@ -74,6 +76,7 @@ export const useAuthStore = defineStore('auth', {
 			this.role = null
 			this.user = null
 			this.businessStatus = null
+			this.businessProfile = null
 			this.sessionValidated = false
 
 			const tokenCookie = useCookie('auth_token', TOKEN_COOKIE_OPTIONS)
@@ -85,6 +88,7 @@ export const useAuthStore = defineStore('auth', {
 
 			if (import.meta.client) {
 				localStorage.removeItem('user')
+				localStorage.removeItem('business_profile')
 				localStorage.removeItem('user_hyperlocal_location')
 				document.cookie = 'auth_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0'
 				document.cookie = 'role=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0'
@@ -94,6 +98,16 @@ export const useAuthStore = defineStore('auth', {
 
 			if (redirect) {
 				navigateTo('/login')
+			}
+		},
+		setBusinessProfile(profile: any | null) {
+			this.businessProfile = profile
+			if (import.meta.client) {
+				if (profile) {
+					localStorage.setItem('business_profile', JSON.stringify(profile))
+				} else {
+					localStorage.removeItem('business_profile')
+				}
 			}
 		},
 		setBusinessStatus(status: string | null) {
@@ -135,6 +149,14 @@ export const useAuthStore = defineStore('auth', {
 						this.user = null
 					}
 				}
+				const savedBizProfile = localStorage.getItem('business_profile')
+				if (savedBizProfile) {
+					try {
+						this.businessProfile = JSON.parse(savedBizProfile)
+					} catch (e) {
+						this.businessProfile = null
+					}
+				}
 			}
 
 			// Validate the token against the backend so a stale or tampered token can
@@ -151,9 +173,9 @@ export const useAuthStore = defineStore('auth', {
 			const { useApi } = await import('~/composables/useApi')
 			const api = useApi()
 
-			// Bound the validation to 5s so a backend outage can't stall the app.
+			// Bound the validation to 30s so slower tunnels don't abort prematurely while outages still fail safely.
 			const controller = new AbortController()
-			const timer = setTimeout(() => controller.abort(), 5000)
+			const timer = setTimeout(() => controller.abort(), 30000)
 
 			try {
 				const res: any = await api('/api/auth/me', {

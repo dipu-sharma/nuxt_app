@@ -4,6 +4,29 @@ import { useApi } from './useApi'
 export const useAddress = () => {
   const api = useApi()
 
+  const buildAddressPayload = (payload: any) => {
+    const isWork = !!payload.is_work
+    const isBilling = !!payload.is_billing
+    const isHome = payload.is_home !== undefined ? !!payload.is_home : (!isWork && !isBilling)
+    return {
+      address_line_1: payload.address_line1,
+      address_line_2: payload.address_line2 || '',
+      city: payload.city,
+      state: payload.state,
+      country: payload.country || 'India',
+      zip_code: payload.pincode,
+      is_default: !!payload.is_default,
+      is_billing: isBilling,
+      is_home: isHome,
+      is_work: isWork,
+      is_other: !!payload.is_other,
+      landmark: payload.landmark || '',
+      label: payload.label || (isWork || isBilling ? 'Business' : payload.is_other ? 'Other' : 'Home'),
+      latitude: payload.latitude,
+      longitude: payload.longitude,
+    }
+  }
+
   return {
     /** Get all addresses for logged-in user */
     async getAddresses() {
@@ -32,46 +55,22 @@ export const useAddress = () => {
       is_default?: boolean
       is_billing?: boolean
       is_home?: boolean
+      is_work?: boolean
+      is_other?: boolean
       landmark?: string
       label?: string
+      latitude?: number | null
+      longitude?: number | null
     }) {
-      const backendPayload = {
-        address_line_1: payload.address_line1,
-        address_line_2: payload.address_line2 || '',
-        city: payload.city,
-        state: payload.state,
-        country: payload.country || 'India',
-        zip_code: payload.pincode,
-        is_default: !!payload.is_default,
-        is_billing: !!payload.is_billing,
-        is_home: payload.is_home !== undefined ? !!payload.is_home : true,
-        landmark: payload.landmark || '',
-        label: payload.label || 'Home',
-        latitude: payload.latitude,
-        longitude: payload.longitude
-      }
-      return await api('/api/address/', { method: 'POST', body: backendPayload })
+      return await api('/api/address/', { method: 'POST', body: buildAddressPayload(payload) })
     },
 
-    /** Update an existing address */
+    /** Update the user's default/latest address (omits id per AddressCreateSchema) */
     async updateAddress(payload: any) {
-      const backendPayload = {
-        id: payload.db_id || payload.id, // use numeric database id
-        address_line_1: payload.address_line1,
-        address_line_2: payload.address_line2 || '',
-        city: payload.city,
-        state: payload.state,
-        country: payload.country || 'India',
-        zip_code: payload.pincode,
-        is_default: !!payload.is_default,
-        is_billing: !!payload.is_billing,
-        is_home: payload.is_home !== undefined ? !!payload.is_home : true,
-        landmark: payload.landmark || '',
-        label: payload.label || 'Home',
-        latitude: payload.latitude,
-        longitude: payload.longitude
-      }
-      return await api('/api/address/', { method: 'PUT', body: backendPayload })
+      return await api('/api/address/', {
+        method: 'PUT',
+        body: buildAddressPayload(payload),
+      })
     },
   }
 }

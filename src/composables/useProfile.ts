@@ -5,14 +5,14 @@ export const useProfile = () => {
   const api = useApi()
 
   return {
-    /** Get user profile */
+    /** Get user profile image */
     async getProfile() {
-      return await api('/api/user/profile', { method: 'GET' })
+      return await api('/api/user/profile-image', { method: 'GET', silent: true, timeout: 15000 })
     },
 
     /** Update user profile (text fields) */
     async updateProfile(payload: any) {
-      return await api('/api/user/profile', { method: 'PUT', body: payload })
+      return await api('/api/user/me', { method: 'PUT', body: payload })
     },
 
     /** Get authenticated user details */
@@ -20,30 +20,28 @@ export const useProfile = () => {
       return await api('/api/auth/me', { method: 'GET' })
     },
 
-    /** Upload profile image (multipart/form-data) - Legacy */
+    /** Upload profile image (multipart/form-data) */
     async uploadProfileImage(file: File) {
       const formData = new FormData()
       formData.append('file', file)
-      return await api('/api/user/profile', {
+      return await api('/api/user/profile-image', {
         method: 'POST',
         body: formData,
-        headers: { 'Content-Type': undefined as any }, // let browser set boundary
       })
     },
-    // Update profile image using PUT (multipart/form-data) - Legacy
+    /** Update profile image using PUT (multipart/form-data) */
     async updateProfileImage(file: File) {
       const formData = new FormData()
       formData.append('file', file)
-      return await api('/api/user/profile', {
+      return await api('/api/user/profile-image', {
         method: 'PUT',
         body: formData,
-        headers: { 'Content-Type': undefined as any }, // let browser set boundary
       })
     },
 
-    /** Delete user profile */
+    /** Delete user profile image */
     async deleteProfile() {
-      return await api('/api/user/profile', { method: 'DELETE' })
+      return await api('/api/user/profile-image', { method: 'DELETE' })
     },
 
     /** Update user account details (email/username) */
@@ -52,7 +50,7 @@ export const useProfile = () => {
     },
     /** Patch user profile (partial update) */
     async patchProfile(payload: any) {
-      return await api('/api/user/profile', { method: 'PATCH', body: payload })
+      return await api('/api/user/me', { method: 'PATCH', body: payload })
     },
 
     /** Get business profile */

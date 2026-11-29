@@ -1,16 +1,14 @@
 <template>
 	<v-app>
 		<Sidebar />
-		<div class="flex flex-col flex-1 w-full">
-			<Topbar />
-			<v-main>
-				<div class="h-full pb-16 overflow-y-auto" style="color: rgb(var(--color-text))">
-					<slot />
-				</div>
-			</v-main>
-			<AutoLogOut />
-			<FiltersRightSidebarFilter />
-		</div>
+		<Topbar />
+		<v-main class="w-full">
+			<div class="h-full pb-16 overflow-y-auto" style="color: rgb(var(--color-text))">
+				<slot />
+			</div>
+		</v-main>
+		<AutoLogOut />
+		<FiltersRightSidebarFilter />
 	</v-app>
 </template>
 <script setup>

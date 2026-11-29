@@ -1,7 +1,7 @@
 <template>
 	<client-only>
 		<v-navigation-drawer v-model="isSidebarOpen" :permanent="isDesktop" :temporary="!isDesktop"
-			class="z-20 flex-shrink-0 w-64 overflow-y-auto bg-gray-800 md:block shadow-md"
+			class="flex-shrink-0 w-64 overflow-y-auto bg-gray-800 md:block shadow-md"
 			style="background-color: rgb(var(--color-sidebar)); color: rgb(var(--color-sidebar-text))">
 			<div class="py-4">
 				<div class="py-2 px-8">

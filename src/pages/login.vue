@@ -209,7 +209,8 @@ const handleLogin = async () => {
 				try {
 					const { getProfile } = useBusinessProfile()
 					const bizResponse = await getProfile()
-					const bizData = bizResponse?.data || bizResponse
+					const bizData = bizResponse?.data?.[0] || bizResponse?.data || bizResponse
+					authStore.setBusinessProfile(bizData || null)
 					const status = bizData?.status || (bizData?.business_id ? 'ACTIVE' : null)
 					if (status) {
 						authStore.setBusinessStatus(status)

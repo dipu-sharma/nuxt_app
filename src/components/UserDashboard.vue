@@ -1,10 +1,10 @@
 <template>
   <div class="space-y-6 sm:space-y-8">
     <!-- Welcome Header -->
-    <div class="bg-gradient-to-br from-card/80 to-card/40 backdrop-blur-2xl border border-white/10 shadow-xl rounded-[2rem] p-6 sm:p-8 relative overflow-hidden">
-      <div class="absolute inset-0 bg-gradient-to-br from-primary/8 via-transparent to-purple-500/5 pointer-events-none" />
+    <div class="bg-card/80 backdrop-blur-2xl border border-border/70 shadow-xl rounded-[2rem] p-6 sm:p-8 relative overflow-hidden">
+      <div class="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-purple-500/5 pointer-events-none" />
       <div class="absolute top-0 right-0 w-72 h-72 bg-gradient-to-bl from-primary/10 via-indigo-500/5 to-transparent rounded-full blur-[100px] pointer-events-none translate-x-1/3 -translate-y-1/3" />
-      <div class="absolute bottom-0 left-0 w-40 h-40 bg-gradient-to-tr from-cyan-500/8 to-transparent rounded-full blur-[60px] pointer-events-none" />
+      <div class="absolute bottom-0 left-0 w-40 h-40 bg-gradient-to-tr from-cyan-500/10 to-transparent rounded-full blur-[60px] pointer-events-none" />
       <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <p class="text-xs font-bold uppercase tracking-widest text-primary/70 mb-2">Dashboard Overview</p>
@@ -26,7 +26,7 @@
     <!-- Stats Grid -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
       <div v-for="stat in stats" :key="stat.label"
-        class="bg-card/60 backdrop-blur-xl border border-white/10 shadow-lg rounded-2xl p-4 sm:p-5 md:p-6 hover:shadow-2xl hover:scale-[1.03] hover:-translate-y-1 transition-all duration-500 relative overflow-hidden group cursor-default">
+        class="bg-card/80 backdrop-blur-xl border border-border/70 shadow-lg rounded-2xl p-4 sm:p-5 md:p-6 hover:shadow-2xl hover:scale-[1.03] hover:-translate-y-1 transition-all duration-500 relative overflow-hidden group cursor-default">
         <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"
           :style="`background: radial-gradient(circle at top right, ${stat.glowColor}, transparent 70%)`" />
         <div class="relative z-10">
@@ -45,14 +45,14 @@
     <!-- Main Content Grid -->
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 sm:gap-8">
       <!-- Recent Orders -->
-      <div class="xl:col-span-2 bg-card/60 backdrop-blur-xl border border-white/10 shadow-lg rounded-[2rem] p-5 sm:p-6 md:p-8">
+      <div class="xl:col-span-2 bg-card/80 backdrop-blur-xl border border-border/70 shadow-lg rounded-[2rem] p-5 sm:p-6 md:p-8">
         <div class="flex items-center justify-between mb-5 sm:mb-6">
           <div>
             <h3 class="text-base sm:text-lg font-bold text-text">Recent Orders</h3>
             <p class="text-[11px] sm:text-xs text-text/50 font-medium mt-0.5">Your latest purchases at a glance</p>
           </div>
           <button @click="$emit('navigate', 'orders')"
-            class="text-xs font-bold text-primary hover:underline flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary/8 hover:bg-primary/15 transition-colors">
+            class="text-xs font-bold text-primary hover:underline flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/15 transition-colors">
             View All <Icon name="mdi:arrow-right" class="w-3.5 h-3.5" />
           </button>
         </div>
@@ -98,7 +98,7 @@
       <!-- Quick Actions & Activity -->
       <div class="space-y-6">
         <!-- Quick Actions -->
-        <div class="bg-card/60 backdrop-blur-xl border border-white/10 shadow-lg rounded-[2rem] p-6 md:p-8">
+        <div class="bg-card/80 backdrop-blur-xl border border-border/70 shadow-lg rounded-[2rem] p-6 md:p-8">
           <h3 class="text-lg font-bold text-text mb-5">Quick Actions</h3>
           <div class="space-y-3">
             <button @click="$emit('navigate', 'orders')"
@@ -152,7 +152,7 @@
         </div>
 
         <!-- Account Summary -->
-        <div class="bg-card/60 backdrop-blur-xl border border-white/10 shadow-lg rounded-[2rem] p-6 md:p-8">
+        <div class="bg-card/80 backdrop-blur-xl border border-border/70 shadow-lg rounded-[2rem] p-6 md:p-8">
           <h3 class="text-lg font-bold text-text mb-5">Account</h3>
           <div class="space-y-4">
             <div class="flex items-center gap-3 p-3 rounded-xl bg-background/50 border border-border/30">

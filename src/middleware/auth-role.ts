@@ -60,11 +60,13 @@ export default defineNuxtRouteMiddleware(async (to) => {
 			try {
 				const { getProfile } = useBusinessProfile()
 				const res = await getProfile()
-				const bizData = res?.data || res
+				const bizData = res?.data?.[0] || res?.data || res
 				if (bizData && (bizData.status || bizData.business_id)) {
+					authStore.setBusinessProfile(bizData)
 					const status = bizData.status || 'ACTIVE'
 					authStore.setBusinessStatus(status)
 				} else {
+					authStore.setBusinessProfile(null)
 					authStore.setBusinessStatus('NOT_SET')
 				}
 			} catch (err: any) {

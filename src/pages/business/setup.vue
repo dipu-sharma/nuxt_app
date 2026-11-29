@@ -271,6 +271,7 @@ const fetchProfile = async () => {
 		const data = res?.data || res
 		if (data && data.business_id) {
 			bizProfile.value = data
+			authStore.setBusinessProfile(data)
 			authStore.setBusinessStatus(data.status || 'PENDING')
 		}
 	} catch (e) {

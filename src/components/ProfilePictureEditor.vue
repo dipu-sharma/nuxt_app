@@ -52,6 +52,7 @@
 import { ref, onMounted } from 'vue'
 import { toast } from 'vue3-toastify'
 import { useProfile } from '~/composables/useProfile'
+import { useAuthStore } from '~/stores/auth'
 
 const props = defineProps({
   placeholderIcon: {
@@ -60,6 +61,8 @@ const props = defineProps({
   }
 })
 
+const authStore = useAuthStore()
+const { getImageUrl } = useImageUrl()
 const fileInput = ref(null)
 const profileImageUrl = ref(null)
 const loading = ref(false)
@@ -73,20 +76,30 @@ const triggerFileInput = () => {
   fileInput.value?.click()
 }
 
+const syncAvatarInStore = (rawUrl) => {
+  if (authStore.user) {
+    authStore.addUser({ ...authStore.user, avatar_url: rawUrl || '' })
+  }
+}
+
 const loadProfilePicture = async () => {
   loading.value = true
   try {
     const res = await getProfile()
-    if (res?.data?.url) {
-      profileImageUrl.value = res.data.url
+    const rawUrl = res?.data?.url || res?.url || null
+    if (rawUrl) {
+      profileImageUrl.value = getImageUrl(rawUrl)
       hasExistingPicture.value = true
+      syncAvatarInStore(rawUrl)
     } else {
       profileImageUrl.value = null
       hasExistingPicture.value = false
+      syncAvatarInStore('')
     }
   } catch (error) {
-    if (error?.response?.status !== 404 && error?.status !== 404) {
-      console.error('Failed to load profile picture', error)
+    const status = error?.response?.status ?? error?.status ?? error?.statusCode
+    if (status !== 404) {
+      console.warn('Could not load profile picture:', error?.message || error)
     }
     profileImageUrl.value = null
     hasExistingPicture.value = false
@@ -141,6 +154,7 @@ const handleDeleteImage = async () => {
     toast.success(res?.data?.message || 'Profile picture removed successfully.')
     profileImageUrl.value = null
     hasExistingPicture.value = false
+    syncAvatarInStore('')
     deleteDialog.value = false
   } catch (error) {
     toast.error(error?.data?.detail || 'Failed to delete profile picture.')

@@ -1,9 +1,9 @@
 <template>
 	<ClientOnly>
 		<Transition name="page-loader-fade">
-			<div v-if="isPageLoading" class="fixed inset-0 z-[9998] pointer-events-auto">
+			<div v-if="isPageLoading" class="fixed inset-0 z-[9998] pointer-events-none">
 				<!-- Top Progress Bar -->
-				<div class="fixed top-0 left-0 right-0 h-1 z-[9999] overflow-hidden bg-primary/15">
+				<div class="fixed top-0 left-0 right-0 h-1 z-[9999] overflow-hidden bg-primary/15 pointer-events-none">
 					<div
 						class="h-full w-1/3 rounded-full page-loader-bar"
 						style="background: linear-gradient(90deg, rgb(var(--color-primary)), rgb(var(--color-accent, var(--color-primary))))"
