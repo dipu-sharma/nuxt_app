@@ -1,7 +1,7 @@
 import helmet from 'helmet'
 import { fromNodeMiddleware } from 'h3'
 
-const helmetMiddleware = helmet({
+const helmetOptions = {
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
@@ -32,9 +32,35 @@ const helmetMiddleware = helmet({
     },
   },
   crossOriginEmbedderPolicy: false,
-  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+  originAgentCluster: false,
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+}
+
+const helmetSecureMiddleware = helmet({
+  ...helmetOptions,
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
 })
 
-export default fromNodeMiddleware(helmetMiddleware)
+const helmetHttpLanMiddleware = helmet({
+  ...helmetOptions,
+  crossOriginOpenerPolicy: false,
+})
+
+export default defineEventHandler((event) => {
+  const req = event.node.req
+  const res = event.node.res
+  const host = String(req.headers.host || '').split(':')[0].toLowerCase()
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase()
+  const isTrustworthyOrigin =
+    proto === 'https' ||
+    Boolean(req.socket && 'encrypted' in req.socket && req.socket.encrypted) ||
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '[::1]'
+
+  const middleware = isTrustworthyOrigin ? helmetSecureMiddleware : helmetHttpLanMiddleware
+  return new Promise((resolve, reject) => {
+    middleware(req, res, (err) => (err ? reject(err) : resolve()))
+  })
+})
